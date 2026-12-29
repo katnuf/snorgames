@@ -7,7 +7,7 @@
    3. #profiel              foto, naam, geboortedatum en telefoonnummer invullen
    4. #account              je eigen gegevens en uitloggen */
 
-const VERSIE = '3';              // moet gelijk zijn aan <meta name="snor-versie"> in index.html
+const VERSIE = '4';              // moet gelijk zijn aan <meta name="snor-versie"> in index.html
 if (document.querySelector('meta[name="snor-versie"]')?.content !== VERSIE) {
   /* De browser heeft nog een oude pagina onthouden, maar al wel dit nieuwe bestand.
      Eén keer opnieuw ophalen lost dat op. */
@@ -39,6 +39,10 @@ let profiel;                     // undefined = nog niet bekend, null = nog niet
 let fout = false;                // Firebase is niet te bereiken
 let nieuweFoto = null;           // gekozen foto, al bijgesneden
 let notitie = '';                // melding die op de inlogpagina moet verschijnen
+/* De pagina's van de spellen. Klik je op een spel terwijl je nog niet bent ingelogd,
+   dan ga je eerst naar inloggen en daarna alsnog naar dat spel. */
+const SPELLEN = ['wie-wil-een-millie', 'de-slimste-drerrie', 'wie-is-de-snor', 'de-snitch'];
+let naInloggen = '';
 
 const hash = () => location.hash.slice(1);
 const ga = naam => { if (hash() !== naam) location.hash = naam; };
@@ -239,6 +243,8 @@ async function route() {
     return;
   }
   if (KAARTEN.includes(h) && !MAG[s].includes(h)) { vervangHash(MAG[s][0]); return; }
+  if (SPELLEN.includes(h) && s !== 'compleet') { naInloggen = h; vervangHash(MAG[s][0]); return; }
+  if (h === 'start' || h === '') naInloggen = '';      // teruggegaan naar de site: dan hoeft het niet meer
 
   if (h === 'inloggen' && notitie) { meld('inlogmelding', notitie); notitie = ''; }
   if (h === 'bevestig-je-account') $('bevestigadres').textContent = user.email;
@@ -247,6 +253,14 @@ async function route() {
   if (h !== 'profiel') gevuldVoor = null;
 }
 addEventListener('hashchange', () => route().catch(console.error));
+/* Op een spel klikken terwijl je account nog niet af is: meteen door naar inloggen, zonder eerst de pagina van het spel te laten zien. */
+for (const vak of document.querySelectorAll('a.blok.spel')) vak.addEventListener('click', e => {
+  const s = staat();
+  if (s === 'compleet' || !MAG[s]) return;
+  e.preventDefault();
+  naInloggen = vak.getAttribute('href').slice(1);
+  ga(MAG[s][0]);
+});
 
 /* ---------- Firebase ---------- */
 async function laadProfiel() {
@@ -328,7 +342,8 @@ formulier('inlogform', 'inlogmelding', async f => {
   const cred = await A.signInWithEmailAndPassword(auth, $('email').value.trim(), $('wachtwoord').value);
   f.reset();
   await bijwerken(cred.user);
-  ga(staat() === 'compleet' ? 'start' : thuis());
+  const doel = naInloggen || 'start';
+  if (staat() === 'compleet') { naInloggen = ''; ga(doel); } else ga(thuis());
   await route();
 });
 
@@ -417,7 +432,9 @@ formulier('profielform', 'profielmelding', async () => {
   profiel = { ...gegevens };
   gevuldVoor = null;
   if (eerste) {
-    ga('start');
+    const doel = naInloggen || 'start';
+    naInloggen = '';
+    ga(doel);
     if (!document.body.classList.contains('klaar')) window.snorgames?.introOverslaan();   // meteen door naar de spellen
   } else ga('account');
   await route();

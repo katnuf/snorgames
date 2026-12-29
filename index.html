@@ -6,7 +6,7 @@
 <title>Snorgames</title>
 <meta name="description" content="Snor je weg en speel samen. Multiplayer spelletjes op snorgames.nl.">
 <meta name="theme-color" content="#0B0B0D">
-<meta name="snor-versie" content="3">
+<meta name="snor-versie" content="4">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Inter:wght@400;500;600&display=swap">
 <style>
@@ -108,12 +108,17 @@ if (document.documentElement.classList.contains('voorbeeld')) {
 <style>
 #site{min-height:100vh;display:grid;place-items:center;padding:4vh 0;overflow:hidden}
 .blokken{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:clamp(20px,3.2vw,48px);width:min(88vw,1480px);aspect-ratio:2.35/1;max-height:70vh}
-.blok{display:block;width:100%;height:100%;margin:0;padding:0;appearance:none;-webkit-appearance:none;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:clamp(14px,2vw,26px);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 24px 60px rgba(0,0,0,.35);opacity:0;transform:translate3d(0,30vh,0) scale(.97);will-change:transform,opacity}
+.blok{display:grid;place-items:center;overflow:hidden;text-decoration:none;width:100%;height:100%;margin:0;padding:0;appearance:none;-webkit-appearance:none;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:clamp(14px,2vw,26px);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 24px 60px rgba(0,0,0,.35);opacity:0;transform:translate3d(0,30vh,0) scale(.97);will-change:transform,opacity}
 /* binnenkomen gaat traag en om de beurt; oplichten en groter worden gaat meteen */
 #site.in .blok{opacity:1;transform:none;transition:transform 2.1s cubic-bezier(.22,.8,.26,1),opacity 1.5s ease,scale .28s cubic-bezier(.2,.8,.3,1),background-color .28s ease,border-color .28s ease,box-shadow .28s ease;transition-delay:calc(var(--i)*120ms + 700ms),calc(var(--i)*120ms + 700ms),0s,0s,0s,0s}
-@media (hover:hover){.blok:hover{scale:1.03;background-color:rgba(255,255,255,.085);border-color:rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 30px 70px rgba(0,0,0,.45)}}
-.blok:focus-visible{outline:2px solid var(--yel);outline-offset:4px;scale:1.03;background-color:rgba(255,255,255,.085);border-color:rgba(255,255,255,.22)}
-.blok:active{scale:.985;background-color:rgba(255,255,255,.1)}
+@media (hover:hover){.blok.spel:hover{scale:1.03;background-color:rgba(255,255,255,.085);border-color:rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 30px 70px rgba(0,0,0,.45)}}
+.blok.spel:focus-visible{outline:2px solid var(--yel);outline-offset:4px;scale:1.03;background-color:rgba(255,255,255,.085);border-color:rgba(255,255,255,.22)}
+.blok.spel:active{scale:.985;background-color:rgba(255,255,255,.1)}
+.blok{position:relative}
+.blok img{position:absolute;left:12%;top:13%;width:76%;height:74%;object-fit:contain;filter:drop-shadow(0 12px 26px rgba(0,0,0,.5));pointer-events:none;-webkit-user-drag:none}
+.blok b{padding:0 8%;font-family:'Bricolage Grotesque',Inter,system-ui,sans-serif;font-weight:800;font-size:clamp(20px,2.6vw,40px);letter-spacing:-.02em;line-height:1.05;text-align:center;color:var(--fg)}
+.blok.straks{cursor:default}
+.blok.straks span{font-family:'Bricolage Grotesque',Inter,system-ui,sans-serif;font-weight:600;font-size:clamp(11px,1vw,14px);letter-spacing:.24em;text-transform:uppercase;color:var(--mut)}
 @media (max-width:720px){.blokken{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:20px;width:84vw;aspect-ratio:.67/1;max-height:76vh}}
 </style>
 <style>
@@ -165,6 +170,17 @@ body.inlog-open #inlogknop{display:none}
 .ip-wie{display:flex;flex-direction:column;gap:3px;min-width:0}
 .ip-wie b{font-size:19px;font-weight:600;overflow-wrap:anywhere}
 .ip-wie span{font-size:14px;color:var(--mut);overflow-wrap:anywhere}
+.ip-spel{width:min(100%,460px);align-items:center;text-align:center}
+.ip-spel>img{width:min(78%,300px);max-height:34vh;object-fit:contain;margin-bottom:6px;filter:drop-shadow(0 18px 40px rgba(0,0,0,.55))}
+.ip-spel>img[hidden]{display:none}
+.ip-spel .ip-sub{margin:-6px 0 0}
+.ip-spel .ip-knop{align-self:stretch}
+.ip-straks{margin:4px 0 0;padding:8px 16px;border-radius:999px;background:rgba(255,209,46,.12);color:var(--yel);font-size:12px;font-weight:600;letter-spacing:.18em;text-transform:uppercase}
+/* weggaan van een pagina gaat net zo rustig als binnenkomen */
+#inlogpagina.sluit{animation:ip-uit .34s ease both;pointer-events:none}
+#inlogpagina.sluit .ip-kaart{animation:ip-neer .34s cubic-bezier(.4,0,.7,.3) both}
+@keyframes ip-uit{to{opacity:0}}
+@keyframes ip-neer{to{opacity:0;transform:translateY(14px)}}
 .ip-onder{display:flex;justify-content:center;padding:8px 24px 26px}
 .ip-onder a{color:var(--mut);font-size:14px;font-weight:500}
 /* foto rond bijsnijden */
@@ -333,6 +349,13 @@ body.account-laden #laadkaart{display:flex}
       <button type="button" class="ip-knop ip-knop-licht" id="uitloggen">Uitloggen</button>
       <p class="ip-melding" id="accountmelding" role="status"></p>
     </section>
+    <section class="ip-kaart ip-spel" id="spelkaart" hidden>
+      <img id="spellogo" alt="" hidden>
+      <h1 id="speltitel"></h1>
+      <p class="ip-sub" id="spelkort"></p>
+      <p class="ip-straks">Binnenkort speelbaar</p>
+      <a class="ip-knop ip-knop-licht ip-knop-link" href="#start">Terug naar alle spellen</a>
+    </section>
     <section class="ip-kaart" id="laadkaart" hidden>
       <p class="ip-sub" id="laadtekst" role="status">Even geduld…</p>
     </section>
@@ -362,12 +385,12 @@ body.account-laden #laadkaart{display:flex}
 
 <main id="site" inert>
   <div class="blokken">
-    <button type="button" class="blok" style="--i:0" aria-label="Vak 1"></button>
-    <button type="button" class="blok" style="--i:1" aria-label="Vak 2"></button>
-    <button type="button" class="blok" style="--i:2" aria-label="Vak 3"></button>
-    <button type="button" class="blok" style="--i:3" aria-label="Vak 4"></button>
-    <button type="button" class="blok" style="--i:4" aria-label="Vak 5"></button>
-    <button type="button" class="blok" style="--i:5" aria-label="Vak 6"></button>
+    <a class="blok spel" style="--i:0" href="#wie-wil-een-millie" aria-label="Wie wil een Millie?"><img src="img/millie.webp" alt=""></a>
+    <a class="blok spel" style="--i:1" href="#de-slimste-drerrie" aria-label="De Slimste Drerrie"><img src="img/drerrie.webp" alt=""></a>
+    <a class="blok spel" style="--i:2" href="#wie-is-de-snor" aria-label="Wie is de Snor?"><img src="img/wie-is-de-snor.webp" alt=""></a>
+    <a class="blok spel" style="--i:3" href="#de-snitch" aria-label="De Snitch"><b>De Snitch</b></a>
+    <div class="blok straks" style="--i:4"><span>Coming soon</span></div>
+    <div class="blok straks" style="--i:5"><span>Coming soon</span></div>
   </div>
 </main>
 
@@ -772,21 +795,52 @@ function stilGeluid() {
 // ---------- Inlogpagina: eigen weergave, te openen via #inloggen en #account-aanmaken ----------
 const inlogpagina = $('inlogpagina'), inlogform = $('inlogform'), regform = $('registreerform');
 let inlogOpen = false;
+// De spellen in de vakjes. Elk spel heeft een eigen pagina; js/account.js stuurt je eerst naar inloggen als dat nog moet.
+const SPELLEN = {
+  'wie-wil-een-millie': { titel: 'Wie wil een Millie?', kort: '11 vragen, van 1.000 tot een millie snorren.', logo: 'img/millie.webp' },
+  'de-slimste-drerrie': { titel: 'De Slimste Drerrie', kort: '3 spelers, 3 rondes en één winnaar.', logo: 'img/drerrie.webp' },
+  'wie-is-de-snor': { titel: 'Wie is de Snor?', kort: '5 tot 10 spelers, en één saboteert stiekem de pot.', logo: 'img/wie-is-de-snor.webp' },
+  'de-snitch': { titel: 'De Snitch', kort: '', logo: '' }
+};
 const kaarten = {
   'inloggen': inlogform, 'account-aanmaken': regform, 'wachtwoord-vergeten': $('vergetenform'),
   'bevestig-je-account': $('bevestigkaart'), 'profiel': $('profielform'), 'account': $('accountkaart'),
   'bevestigd': $('laadkaart')      // hier komt de link uit de bevestigingsmail op uit; js/account.js stuurt je daarna door
 };
+for (const naam in SPELLEN) kaarten[naam] = $('spelkaart');
+function vulSpel(spel) {
+  $('speltitel').textContent = spel.titel;
+  $('spelkort').textContent = spel.kort;
+  $('spelkort').hidden = !spel.kort;
+  const logo = $('spellogo');
+  logo.hidden = !spel.logo;
+  if (spel.logo) logo.src = spel.logo; else logo.removeAttribute('src');
+}
+let sluitKlok = 0;
 function toonWeergave() {
-  const kaart = kaarten[location.hash.replace('#', '')], open = !!kaart, was = inlogOpen;
+  const naam = location.hash.replace('#', ''), kaart = kaarten[naam], open = !!kaart, was = inlogOpen;
+  const verberg = () => { for (const k of new Set(Object.values(kaarten))) k.hidden = k !== kaart; };
+  clearTimeout(sluitKlok);
+  inlogpagina.classList.remove('sluit');
   inlogOpen = open;
-  inlogpagina.hidden = !open;
   document.body.classList.toggle('inlog-open', open);
   intro.inert = open || state.done;
   site.inert = open || !state.done;
-  for (const k of Object.values(kaarten)) k.hidden = k !== kaart;
-  if (open) { inlogpagina.scrollTop = 0; kaart.querySelector('input:not([type=file]),a.ip-knop,button')?.focus(); }
-  else if (was) $('inlogknop').focus();
+  if (open) {
+    if (SPELLEN[naam]) vulSpel(SPELLEN[naam]);
+    inlogpagina.hidden = false;
+    verberg();
+    inlogpagina.scrollTop = 0;
+    kaart.querySelector('input:not([type=file]),a.ip-knop,button')?.focus();
+  } else if (was && !KALM.matches) {
+    inlogpagina.classList.add('sluit');          // eerst rustig vervagen, dan pas echt weg
+    sluitKlok = setTimeout(() => { inlogpagina.hidden = true; inlogpagina.classList.remove('sluit'); verberg(); }, 340);
+    $('inlogknop').focus({ preventScroll: true });
+  } else {
+    inlogpagina.hidden = true;
+    verberg();
+    if (was) $('inlogknop').focus();
+  }
 }
 addEventListener('hashchange', toonWeergave);
 addEventListener('keydown', e => { if (e.key === 'Escape' && inlogOpen) location.hash = 'start'; });
@@ -821,6 +875,6 @@ geluidKlaarzetten();
 toonWeergave();
 }
 </script>
-<script type="module" src="js/account.js?v=3"></script>
+<script type="module" src="js/account.js?v=4"></script>
 </body>
 </html>
