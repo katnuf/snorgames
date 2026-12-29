@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snorgames</title>
+<meta name="description" content="Snor je weg en speel samen. Multiplayer spelletjes op snorgames.nl.">
+<meta name="theme-color" content="#0B0B0D">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#0B0B0D;--fg:#F5F5F2;--mut:#A1A1AA;--yel:#FFD12E;--licht:radial-gradient(120% 90% at 50% 42%,#1B1B1F 0%,#121214 45%,#09090B 100%)}
+*{box-sizing:border-box}
+html,body{margin:0;color:var(--fg);font-family:Inter,system-ui,sans-serif}
+html{background:var(--bg)}
+body{background-color:var(--bg);background-image:var(--korrel,none),var(--licht);background-size:180px 180px,100% 100%}
+body{background-attachment:fixed}
+h1,h2,.disp{font-family:'Bricolage Grotesque',Inter,system-ui,sans-serif;margin:0}
+a{color:var(--yel)}
+button{font:inherit;cursor:pointer}
+.logo{display:flex;align-items:center;gap:12px;color:var(--fg);text-decoration:none;font-weight:700;font-size:22px;letter-spacing:-.5px}
+.logo span span{color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>
+// Voorbeeld in iPhone-formaat: open de pagina met #iphone achter het adres. De site zelf draait dan in het lijstje.
+(() => {
+  const wil = () => location.hash === '#iphone' && window.name !== 'telefoon';
+  if (wil()) document.documentElement.classList.add('voorbeeld');
+  addEventListener('hashchange', () => { if (wil() !== document.documentElement.classList.contains('voorbeeld')) location.reload(); });
+})();
+</script>
+<style>
+html.voorbeeld #intro,html.voorbeeld #site,html.voorbeeld #inlogknop,html.voorbeeld #inlogpagina{display:none!important}
+#voorbeeld{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#050506;overflow:hidden}
+#voorbeeld[hidden]{display:none}
+.toestel{flex:none;width:418px;height:872px;padding:12px;border-radius:62px;background:#0c0c0e;border:2px solid #2e2e33;box-shadow:0 0 0 2px #000,0 40px 100px rgba(0,0,0,.6)}
+.scherm{position:relative;width:390px;height:844px;border-radius:50px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
+.scherm::before{content:"";position:absolute;top:11px;left:50%;width:120px;height:35px;margin-left:-60px;border-radius:20px;background:#000;pointer-events:none}
+.scherm::after{content:"";position:absolute;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:rgba(255,255,255,.5);pointer-events:none}
+.scherm iframe{flex:1;width:390px;border:0;margin:54px 0 22px}
+.voorbeeld-voet{flex:none;font-size:13px;color:var(--mut)}
+</style>
+</head>
+<body class="account-laden">
+<div id="voorbeeld" hidden>
+  <div class="toestel"><div class="scherm" id="scherm"></div></div>
+  <div class="voorbeeld-voet">iPhone-formaat, 390 × 844 · <a href="#start">gewone versie</a></div>
+</div>
+<script>
+if (document.documentElement.classList.contains('voorbeeld')) {
+  const vak = document.getElementById('voorbeeld'), toestel = vak.querySelector('.toestel'), voet = vak.querySelector('.voorbeeld-voet');
+  const kader = document.createElement('iframe');
+  kader.name = 'telefoon';
+  kader.title = 'snorgames.nl in iPhone-formaat';
+  kader.src = 'index.html';
+  document.getElementById('scherm').appendChild(kader);
+  vak.hidden = false;
+  const pas = () => {      // verklein het toestel als het venster te laag of te smal is
+    const s = Math.min(1, (innerHeight - 56) / 872, (innerWidth - 16) / 418);
+    toestel.style.transform = `scale(${s})`;
+    toestel.style.margin = `${-(1 - s) * 436}px ${-(1 - s) * 209}px`;
+  };
+  pas();
+  addEventListener('resize', pas);
+}
+</script>
+
+<style>
+#intro{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;cursor:none;touch-action:none;user-select:none;-webkit-user-select:none;transition:transform 1.2s cubic-bezier(.7,0,.2,1)}
+#intro.weg{transform:translateY(-100%);pointer-events:none}
+.intro-top{display:flex;align-items:center;min-height:92px;padding:24px 32px;position:relative;z-index:3}
+.knop-klein{height:44px;padding:0 18px;border-radius:999px;border:1px solid #3F3F46;background:transparent;color:var(--fg);font-weight:500;font-size:14px}
+.podium{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:36px;padding:0 4vw 6vh}
+#snorbox{position:relative;width:min(92vw,1180px);aspect-ratio:1800/371}
+#snorbox canvas{position:absolute;inset:0;width:100%;height:100%}
+#haar{transition:opacity .5s ease}
+.uitleg{display:flex;align-items:center;gap:14px;margin:0;font-size:20px;font-weight:500;color:var(--fg)}
+.uitleg b{font-weight:600;color:var(--yel);min-width:3.2em;font-variant-numeric:tabular-nums}
+#overslaan{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:3;border:none;background:transparent;color:var(--mut);height:44px;padding:0 16px;font-family:'Bricolage Grotesque',Inter,sans-serif;font-weight:600;font-size:12px;letter-spacing:.16em;text-transform:uppercase}
+.geluidhoek{position:absolute;left:32px;bottom:22px;z-index:3;display:flex;align-items:center;gap:12px;font-size:13px;color:var(--mut)}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+@media (max-width:720px){.intro-top{min-height:80px;padding:18px 20px}.logo{font-size:20px;gap:10px}#snorbox{width:96vw}.uitleg{font-size:18px}.geluidhoek{left:20px;bottom:18px;flex-direction:column-reverse;align-items:flex-start;gap:8px}#overslaan{left:auto;right:6px;bottom:18px;transform:none}}
+#tondeuze{position:absolute;left:0;top:0;z-index:5;pointer-events:none;will-change:transform;filter:drop-shadow(0 16px 22px rgba(0,0,0,.55));visibility:hidden}
+</style>
+<div id="intro">
+  <div class="intro-top">
+    <span class="logo disp">
+      <svg aria-hidden="true" width="40" height="20" viewBox="0 0 40 20" fill="#FFD12E"><path d="M2 8c4 6 12 6 18 0 6 6 14 6 18 0-2 9-10 13-18 7-8 6-16 2-18-7z"/></svg>
+      <span>snorgames<span>.nl</span></span>
+    </span>
+  </div>
+  <div class="podium">
+    <div id="snorbox">
+      <canvas id="stoppels" width="1800" height="371" aria-hidden="true"></canvas>
+      <canvas id="haar" width="1800" height="371" role="img" aria-label="Een grote bruine snor die je kunt wegscheren"></canvas>
+    </div>
+    <p class="uitleg">Snor je weg
+      <b id="pct">0%</b>
+    </p>
+  </div>
+  <div class="geluidhoek"><button class="knop-klein" id="geluid">Geluid uit</button><span id="geluidtip">Klik één keer voor geluid</span></div>
+  <button id="overslaan">Overslaan</button>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <canvas id="tondeuze" aria-hidden="true"></canvas>
+</div>
+
+<style>
+#site{min-height:100vh;display:grid;place-items:center;padding:4vh 0;overflow:hidden}
+.blokken{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:clamp(12px,2vw,26px);width:min(95vw,1640px);aspect-ratio:2.35/1;max-height:72vh}
+.blok{border-radius:clamp(14px,2vw,26px);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 24px 60px rgba(0,0,0,.35);opacity:0;transform:translate3d(0,30vh,0) scale(.97);will-change:transform,opacity}
+#site.in .blok{opacity:1;transform:none;transition:transform 2.1s cubic-bezier(.22,.8,.26,1),opacity 1.5s ease;transition-delay:calc(var(--i)*120ms + 700ms)}
+@media (max-width:720px){.blokken{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));width:92vw;aspect-ratio:.67/1;max-height:78vh}}
+</style>
+<style>
+#inlogknop{position:fixed;top:24px;right:32px;z-index:20;display:inline-flex;align-items:center;gap:10px;height:44px;max-width:min(62vw,280px);padding:0 22px;border-radius:999px;background:var(--fg);color:var(--bg);font-weight:600;font-size:15px;text-decoration:none;transition:background-color .9s ease}
+#inlogknop span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#inlogknop img{flex:none;width:30px;height:30px;margin-left:-14px;border-radius:50%;object-fit:cover}
+#inlogknop img[hidden]{display:none}
+body.klaar #inlogknop{background:var(--yel)}
+body.inlog-open #inlogknop{display:none}
+</style>
+<a id="inlogknop" href="#inloggen"><img id="knopfoto" alt="" hidden><span id="knoptekst">Inloggen</span></a>
+
+<style>
+#inlogpagina{position:fixed;inset:0;z-index:30;overflow:auto;background-color:var(--bg);background-image:var(--korrel,none),var(--licht);background-size:180px 180px,100% 100%;display:flex;flex-direction:column;animation:ip-in .4s ease both}
+#inlogpagina[hidden]{display:none}
+@keyframes ip-in{from{opacity:0}}
+.ip-kop{display:flex;align-items:center;justify-content:space-between;min-height:92px;padding:24px 32px}
+.ip-terug{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;border-radius:999px;border:1px solid #3F3F46;color:var(--fg);text-decoration:none;font-weight:500;font-size:14px}
+.ip-midden{flex:1;display:grid;place-items:center;padding:16px 24px 12vh}
+.ip-kaart{width:min(100%,400px);display:flex;flex-direction:column;gap:18px;animation:ip-op .6s cubic-bezier(.22,.8,.26,1) both}
+.ip-kaart[hidden]{display:none}
+@keyframes ip-op{from{opacity:0;transform:translateY(18px)}}
+.ip-kaart h1{font-weight:800;font-size:clamp(36px,6vw,48px);letter-spacing:-.03em;line-height:1.05}
+.ip-sub{margin:-8px 0 10px;color:var(--mut);font-size:17px;line-height:1.5}
+.ip-veld{display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:500;color:#D4D4D8}
+.ip-veld input{width:100%;height:54px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:var(--fg);padding:0 16px;font:inherit;font-size:16px;outline:none;transition:border-color .2s ease,box-shadow .2s ease}
+.ip-veld input:focus-visible{border-color:var(--yel);box-shadow:0 0 0 3px rgba(255,209,46,.22)}
+.ww{position:relative}
+.ww input{padding-right:58px}
+.oog{position:absolute;right:5px;top:5px;width:44px;height:44px;border:none;border-radius:10px;background:transparent;color:var(--mut);display:grid;place-items:center}
+.oog:hover,.oog:focus-visible{color:var(--fg)}
+.oog .dicht,.oog[aria-pressed="true"] .open{display:none}
+.oog[aria-pressed="true"] .dicht{display:block}
+.ip-knop{height:54px;margin-top:6px;border:none;border-radius:14px;background:var(--yel);color:var(--bg);font-weight:700;font-size:16px}
+.ip-melding{margin:0;min-height:20px;font-size:14px;color:var(--mut)}
+.ip-wissel{margin:2px 0 0;padding-top:20px;border-top:1px solid rgba(255,255,255,.1);font-size:15px;color:var(--mut)}
+.ip-wissel a{font-weight:600}
+.ip-icoon{width:60px;height:60px;border-radius:18px;display:grid;place-items:center;background:rgba(255,209,46,.12);color:var(--yel)}
+.ip-knop-licht{background:transparent;border:1px solid rgba(255,255,255,.2);color:var(--fg);font-weight:600}
+.ip-knop:disabled{opacity:.55;cursor:default}
+.ip-knop-link{display:grid;place-items:center;text-decoration:none}
+.ip-knop-rood{background:#E5484D;color:#fff}
+.ip-melding.fout{color:#FF8A8E}
+.ip-klein{align-self:flex-end;margin-top:-8px;font-size:14px;font-weight:500;color:var(--mut)}
+.ip-voet{margin:0;font-size:13px;line-height:1.5;color:var(--mut)}
+.ip-voet a{color:var(--mut)}
+.ip-link{background:none;border:none;padding:0;color:var(--yel);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
+.ip-link-stil{color:var(--mut);font-weight:500}
+.ip-wie{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ip-wie b{font-size:19px;font-weight:600;overflow-wrap:anywhere}
+.ip-wie span{font-size:14px;color:var(--mut);overflow-wrap:anywhere}
+.ip-weg{display:flex;flex-direction:column;gap:14px;padding:18px;border:1px solid rgba(229,72,77,.45);border-radius:16px}
+.ip-weg[hidden]{display:none}
+.ip-weg p{margin:0;font-size:15px;line-height:1.5;color:var(--mut)}
+body.account-laden .ip-kaart{display:none}
+body.account-laden #laadkaart{display:flex}
+.ip-foto{display:flex;align-items:center;gap:18px}
+.ip-foto-rond{flex:none;width:88px;height:88px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:var(--mut)}
+.ip-foto-rond img{width:100%;height:100%;object-fit:cover}
+.ip-fotoknop{position:relative;display:inline-flex;align-items:center;height:44px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,.2);font-size:14px;font-weight:600;cursor:pointer}
+.ip-fotoknop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.ip-fotoknop:focus-within{border-color:var(--yel);box-shadow:0 0 0 3px rgba(255,209,46,.22)}
+.ip-rij{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ip-veld input[type=date]{color-scheme:dark}
+@media (max-width:720px){#inlogknop{top:18px;right:20px}.ip-kop{min-height:80px;padding:18px 20px}.ip-midden{place-items:start center;padding:28px 22px 48px}}
+</style>
+<div id="inlogpagina" hidden>
+  <div class="ip-kop">
+    <a class="logo disp" href="#start">
+      <svg aria-hidden="true" width="40" height="20" viewBox="0 0 40 20" fill="#FFD12E"><path d="M2 8c4 6 12 6 18 0 6 6 14 6 18 0-2 9-10 13-18 7-8 6-16 2-18-7z"/></svg>
+      <span>snorgames<span>.nl</span></span>
+    </a>
+    <a class="ip-terug" href="#start">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+      Terug
+    </a>
+  </div>
+  <div class="ip-midden">
+    <form class="ip-kaart" id="inlogform">
+      <h1>Inloggen</h1>
+      <p class="ip-sub">Welkom terug.</p>
+      <label class="ip-veld">E-mailadres
+        <input type="email" id="email" autocomplete="username" required>
+      </label>
+      <label class="ip-veld" for="wachtwoord">Wachtwoord
+        <span class="ww">
+          <input type="password" id="wachtwoord" autocomplete="current-password" required>
+          <button type="button" class="oog" aria-label="Wachtwoord tonen" aria-pressed="false">
+            <svg class="open" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg class="dicht" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 5.2A9.5 9.5 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3 3.9M6.5 6.6C3.6 8.5 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.5 4.5-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg>
+          </button>
+        </span>
+      </label>
+      <a class="ip-klein" href="#wachtwoord-vergeten">Wachtwoord vergeten?</a>
+      <button type="submit" class="ip-knop">Inloggen</button>
+      <p class="ip-melding" id="inlogmelding" role="status"></p>
+      <p class="ip-wissel">Nog geen account? <a href="#account-aanmaken">Maak een account aan</a></p>
+    </form>
+    <form class="ip-kaart" id="vergetenform" hidden>
+      <h1>Wachtwoord vergeten</h1>
+      <p class="ip-sub">Vul je e-mailadres in. Je krijgt een mail met een link om een nieuw wachtwoord te kiezen.</p>
+      <label class="ip-veld">E-mailadres
+        <input type="email" id="email3" autocomplete="username" required>
+      </label>
+      <button type="submit" class="ip-knop">Stuur de mail</button>
+      <p class="ip-melding" id="vergetenmelding" role="status"></p>
+      <p class="ip-wissel">Weet je het weer? <a href="#inloggen">Inloggen</a></p>
+    </form>
+    <form class="ip-kaart" id="registreerform" hidden>
+      <h1>Maak een account aan</h1>
+      <p class="ip-sub">Een paar gegevens en je kunt meespelen.</p>
+      <label class="ip-veld">Gebruikersnaam
+        <input type="text" id="naam" autocomplete="nickname" maxlength="30" required>
+      </label>
+      <label class="ip-veld">E-mailadres
+        <input type="email" id="email2" autocomplete="email" required>
+      </label>
+      <label class="ip-veld" for="wachtwoord2">Wachtwoord
+        <span class="ww">
+          <input type="password" id="wachtwoord2" autocomplete="new-password" minlength="8" required>
+          <button type="button" class="oog" aria-label="Wachtwoord tonen" aria-pressed="false">
+            <svg class="open" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg class="dicht" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 5.2A9.5 9.5 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3 3.9M6.5 6.6C3.6 8.5 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.5 4.5-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg>
+          </button>
+        </span>
+      </label>
+      <button type="submit" class="ip-knop">Account aanmaken</button>
+      <p class="ip-melding" id="regmelding" role="status"></p>
+      <p class="ip-wissel">Heb je al een account? <a href="#inloggen">Inloggen</a></p>
+      <p class="ip-voet">Lees in de <a href="privacy.html">privacyregels</a> wat we met je gegevens doen.</p>
+    </form>
+    <section class="ip-kaart" id="bevestigkaart" hidden>
+      <div class="ip-icoon"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7.5l8.5 6 8.5-6"/></svg></div>
+      <h1>Bevestig je account</h1>
+      <p class="ip-sub">We hebben een mail gestuurd naar <b id="bevestigadres" style="color:var(--fg)">je e-mailadres</b>. Klik op de link in die mail. Deze pagina gaat daarna vanzelf verder.</p>
+      <button type="button" class="ip-knop ip-knop-licht" id="opnieuw">Mail opnieuw sturen</button>
+      <p class="ip-melding" id="bevestigmelding" role="status"></p>
+      <p class="ip-wissel">Geen mail gezien? Kijk ook bij ongewenste mail. <button type="button" class="ip-link" id="anderadres">Ander e-mailadres gebruiken</button></p>
+    </section>
+    <form class="ip-kaart" id="profielform" hidden>
+      <h1>Maak je profiel af</h1>
+      <p class="ip-sub" id="profielsub">Je account is bevestigd. Nog een paar dingen en je kunt spelen.</p>
+      <div class="ip-foto">
+        <div class="ip-foto-rond">
+          <svg id="fotoleeg" aria-hidden="true" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg>
+          <img id="fotovoorbeeld" alt="Gekozen profielfoto" hidden>
+        </div>
+        <label class="ip-fotoknop">Profielfoto kiezen<input type="file" id="foto" accept="image/*"></label>
+      </div>
+      <div class="ip-rij">
+        <label class="ip-veld">Voornaam<input type="text" id="voornaam" autocomplete="given-name" maxlength="40" required></label>
+        <label class="ip-veld">Achternaam<input type="text" id="achternaam" autocomplete="family-name" maxlength="60" required></label>
+      </div>
+      <label class="ip-veld">Geboortedatum<input type="date" id="geboortedatum" autocomplete="bday" required></label>
+      <label class="ip-veld">Telefoonnummer<input type="tel" id="telefoon" autocomplete="tel" inputmode="tel" maxlength="20" required></label>
+      <button type="submit" class="ip-knop" id="profielknop">Opslaan en spelen</button>
+      <p class="ip-melding" id="profielmelding" role="status"></p>
+    </form>
+    <section class="ip-kaart" id="accountkaart" hidden>
+      <h1>Je account</h1>
+      <div class="ip-foto">
+        <div class="ip-foto-rond">
+          <svg id="accountleeg" aria-hidden="true" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg>
+          <img id="accountfoto" alt="Je profielfoto" hidden>
+        </div>
+        <div class="ip-wie"><b id="accountnaam"></b><span id="accountgebruiker"></span><span id="accountmail"></span></div>
+      </div>
+      <a class="ip-knop ip-knop-link" href="#profiel">Profiel aanpassen</a>
+      <button type="button" class="ip-knop ip-knop-licht" id="uitloggen">Uitloggen</button>
+      <p class="ip-melding" id="accountmelding" role="status"></p>
+      <form class="ip-weg" id="wegform" hidden>
+        <p>Hiermee wis je je account en al je gegevens. Dat kan niet terug. Vul je wachtwoord in om door te gaan.</p>
+        <label class="ip-veld" for="wachtwoord4">Wachtwoord
+          <span class="ww">
+            <input type="password" id="wachtwoord4" autocomplete="current-password" required>
+            <button type="button" class="oog" aria-label="Wachtwoord tonen" aria-pressed="false">
+            <svg class="open" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg class="dicht" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 5.2A9.5 9.5 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3 3.9M6.5 6.6C3.6 8.5 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.5 4.5-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg>
+          </button>
+          </span>
+        </label>
+        <button type="submit" class="ip-knop ip-knop-rood">Account definitief verwijderen</button>
+        <p class="ip-melding" id="wegmelding" role="status"></p>
+      </form>
+      <p class="ip-wissel"><button type="button" class="ip-link ip-link-stil" id="wegknop">Account verwijderen</button> · <a class="ip-link-stil" href="privacy.html">Privacy</a></p>
+    </section>
+    <section class="ip-kaart" id="laadkaart" hidden>
+      <p class="ip-sub" id="laadtekst" role="status">Even geduld…</p>
+    </section>
+  </div>
+</div>
+
+<main id="site" inert>
+  <div class="blokken" aria-label="Zes lege blokken">
+    <div class="blok" style="--i:0"></div>
+    <div class="blok" style="--i:1"></div>
+    <div class="blok" style="--i:2"></div>
+    <div class="blok" style="--i:3"></div>
+    <div class="blok" style="--i:4"></div>
+    <div class="blok" style="--i:5"></div>
+  </div>
+</main>
+
+<script>
+if (!document.documentElement.classList.contains('voorbeeld')) {
+// ---------- Instellingen ----------
+const CW = 1800, CH = 371;          // interne maat van de snor-canvas
+const CEL = 6;                       // rastercel voor "hoeveel is er al af"
+const KLAAR_BIJ = 0.92;              // bij dit deel geschoren telt de snor als eraf
+// de tondeuze is in Blender in 25 standen gerenderd (gedraaid om zijn lengte-as); samen staan ze onder elkaar in één plaatje
+const TONDEUZE = { verhouding: 450 / 1312, mesX: 0.986, mesY: 0.559, mesHoogte: 0.695, standen: 25 };
+const HAARKLEUREN = ['#2b1d14', '#3d2a1c', '#5a3f29', '#7a5634', '#a67a45'];
+const KALM = matchMedia('(prefers-reduced-motion: reduce)');
+
+const $ = id => document.getElementById(id);
+const intro = $('intro'), site = $('site'), snorbox = $('snorbox');
+const haar = $('haar'), hctx = haar.getContext('2d');
+const stoppels = $('stoppels'), sctx = stoppels.getContext('2d');
+const fx = $('fx'), fctx = fx.getContext('2d');
+const tond = $('tondeuze'), tctx = tond.getContext('2d'), pctEl = $('pct');
+
+const state = { done: false };       // blijft bewaard als de pagina ververst
+let raster = null, kolommen = 0, rijen = 0, totaal = 0, weg = 0;
+let drempel = KLAAR_BIJ;
+let vak = null, tW = 0, tH = 0, mesSpan = 0;
+let pos = null, laatstGeknipt = 0, heeftBewogen = false, bezig = false, buiten = false;
+let deeltjes = [], vorigeTijd = 0;
+// slinger: de tondeuze hangt bij de scheerkop aan de muis
+let hoek = 0, hoeksnelheid = 0;      // hoek van de behuizing t.o.v. recht naar beneden
+let vorigePos = null, vorigeV = { x: 0, y: 0 }, versnelling = { x: 0, y: 0 }, vorigeStand = null;
+const ZWAARTEKRACHT = 3000, DEMPING = 3.4, KOPPELING = 0.4;   // zwaar: hij reageert traag op je beweging
+let introWeg = false, rol = 0, stand = -1;   // rol: -1 tot 1, hoe ver hij om zijn as gedraaid is
+
+// ---------- Maten ----------
+function meet() {
+  vak = snorbox.getBoundingClientRect();
+  tW = Math.max(240, vak.width * 0.43);
+  tH = tW * TONDEUZE.verhouding;
+  mesSpan = tH * TONDEUZE.mesHoogte;
+  tond.style.width = tW + 'px';
+  tond.style.height = tH + 'px';
+  maakSchaal();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  fx.width = Math.round(innerWidth * dpr);
+  fx.height = Math.round(innerHeight * dpr);
+  fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (!heeftBewogen) parkeer();
+}
+function parkeer() {
+  // naast de snor als daar ruimte is, anders (telefoon) erboven: hij mag niet al over de snor hangen
+  pos = vak.left >= 60 ? { x: Math.max(84, vak.left - 20), y: vak.top + vak.height * 0.3 } : { x: Math.max(70, innerWidth * 0.2), y: Math.max(96, vak.top - tW - 24) };
+  vorigePos = null; vorigeStand = null; vorigeV = { x: 0, y: 0 }; versnelling = { x: 0, y: 0 };
+  hoek = KALM.matches ? 0 : 0.45;    // begint met een zwaai, zodat je ziet dat hij los hangt
+  hoeksnelheid = 0;
+  tekenTondeuze(0);
+}
+function tekenTondeuze(tijd) {
+  if (!pos) return;
+  let x = pos.x, y = pos.y;
+  if (!KALM.matches && tijd - laatstGeknipt < 90) { x += (Math.random() - 0.5) * 2.4; y += (Math.random() - 0.5) * 2.4; }
+  // in het plaatje wijst de behuizing naar links; draai hem naar de richting waarin hij hangt
+  const draai = Math.atan2(-Math.cos(hoek), -Math.sin(hoek));
+  tond.style.transformOrigin = `${TONDEUZE.mesX * 100}% ${TONDEUZE.mesY * 100}%`;
+  tond.style.transform = `translate(${x - tW * TONDEUZE.mesX}px, ${y - tH * TONDEUZE.mesY}px) rotate(${draai}rad)`;
+  const nu = Math.round((rol + 1) / 2 * (TONDEUZE.standen - 1));
+  if (nu !== stand && schaalBron) {
+    stand = nu;
+    const fh = schaalBron.height / TONDEUZE.standen;
+    tctx.clearRect(0, 0, tond.width, tond.height);
+    tctx.imageSmoothingEnabled = true; tctx.imageSmoothingQuality = 'high';
+    tctx.drawImage(schaalBron, 0, stand * fh, schaalBron.width, fh, 0, 0, tond.width, tond.height);
+  }
+  tond.style.visibility = schaalBron ? 'visible' : 'hidden';
+}
+// scherp op elk scherm: het vel wordt in halveringen verkleind tot net boven de maat waarop hij getoond wordt
+const vel = new Image();
+let schaalBron = null;
+function maakSchaal() {
+  if (!vel.complete || !vel.naturalWidth || !tW) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 3), doel = Math.round(tW * dpr);
+  tond.width = doel; tond.height = Math.round(tH * dpr);
+  let bron = vel, w = vel.naturalWidth, h = vel.naturalHeight;
+  while (w / 2 >= doel) {
+    const c = document.createElement('canvas');
+    c.width = Math.round(w / 2); c.height = Math.round(h / 2);
+    const x = c.getContext('2d');
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(bron, 0, 0, c.width, c.height);
+    bron = c; w = c.width; h = c.height;
+  }
+  schaalBron = bron;
+  stand = -1;
+}
+vel.onload = () => { maakSchaal(); if (pos) tekenTondeuze(performance.now()); };
+vel.src = 'tondeuze-standen.webp';
+function slinger(dt) {
+  if (KALM.matches || dt <= 0) { if (KALM.matches) { hoek = 0; hoeksnelheid = 0; rol = 0; } vorigePos = { x: pos.x, y: pos.y }; return; }
+  let ax = 0, ay = 0;
+  if (vorigePos) {
+    const vx = (pos.x - vorigePos.x) / dt, vy = (pos.y - vorigePos.y) / dt;
+    ax = (vx - vorigeV.x) / dt; ay = (vy - vorigeV.y) / dt;
+    const m = Math.hypot(ax, ay), max = 50000;
+    if (m > max) { ax *= max / m; ay *= max / m; }
+    vorigeV = { x: vx, y: vy };
+  } else vorigeV = { x: 0, y: 0 };
+  versnelling.x = versnelling.x * 0.5 + ax * 0.5;
+  versnelling.y = versnelling.y * 0.5 + ay * 0.5;
+  vorigePos = { x: pos.x, y: pos.y };
+  const lengte = tW * 0.42, stappen = 4, h = dt / stappen;
+  for (let i = 0; i < stappen; i++) {
+    const a = (-KOPPELING * versnelling.x * Math.cos(hoek) - (ZWAARTEKRACHT - KOPPELING * versnelling.y) * Math.sin(hoek)) / lengte - DEMPING * hoeksnelheid;
+    hoeksnelheid = Math.max(-10, Math.min(10, hoeksnelheid + a * h));
+    hoek += hoeksnelheid * h;
+  }
+  // 3D: hij draait om zijn as mee met je beweging en het slingeren, en wiegt in rust heel licht
+  const doel = Math.max(-1, Math.min(1, -vorigeV.x / 1400 - hoeksnelheid * 0.10 + 0.12 * Math.sin(performance.now() / 1100)));
+  rol += (doel - rol) * Math.min(1, dt * 7);
+}
+
+// ---------- Snor laden ----------
+const plaatje = new Image();
+plaatje.onload = () => { zetSnorTerug(); };
+plaatje.src = 'snor.webp';
+
+function zetSnorTerug() {
+  hctx.globalCompositeOperation = 'source-over';
+  hctx.clearRect(0, 0, CW, CH);
+  hctx.drawImage(plaatje, 0, 0, CW, CH);
+  haar.style.opacity = 1;
+  kolommen = Math.ceil(CW / CEL); rijen = Math.ceil(CH / CEL);
+  raster = new Uint8Array(kolommen * rijen);
+  totaal = 0; weg = 0;
+  try {
+    const klein = document.createElement('canvas');
+    klein.width = kolommen; klein.height = rijen;
+    const k = klein.getContext('2d');
+    k.drawImage(plaatje, 0, 0, kolommen, rijen);
+    const d = k.getImageData(0, 0, kolommen, rijen).data;
+    for (let i = 0; i < raster.length; i++) if (d[i * 4 + 3] > 70) { raster[i] = 1; totaal++; }
+  } catch (err) {
+    raster.fill(1); totaal = raster.length; drempel = 0.7;   // geen pixels te lezen: reken met het hele vlak
+  }
+  tekenStoppels();
+  pctEl.textContent = '0%';
+}
+function tekenStoppels() {
+  sctx.clearRect(0, 0, CW, CH);
+  sctx.lineCap = 'round';
+  for (let i = 0; i < raster.length; i++) {
+    if (!raster[i]) continue;
+    const cx = (i % kolommen) * CEL, cy = Math.floor(i / kolommen) * CEL;
+    for (let n = 0; n < 2; n++) {
+      const x = cx + Math.random() * CEL, y = cy + Math.random() * CEL;
+      const hoek = Math.PI / 2 + (x < CW / 2 ? 0.7 : -0.7) + (Math.random() - 0.5);
+      const len = 1.5 + Math.random() * 3;
+      sctx.strokeStyle = `rgba(${95 + Math.random() * 50 | 0},${68 + Math.random() * 30 | 0},${45 + Math.random() * 20 | 0},${0.35 + Math.random() * 0.4})`;
+      sctx.lineWidth = 0.9 + Math.random() * 0.8;
+      sctx.beginPath(); sctx.moveTo(x, y); sctx.lineTo(x + Math.cos(hoek) * len, y + Math.sin(hoek) * len); sctx.stroke();
+    }
+  }
+}
+
+// ---------- Scheren ----------
+function naarCanvas(p) {
+  const s = CW / vak.width;
+  return { x: (p.x - vak.left) * s, y: (p.y - vak.top) * s, s };
+}
+function stempel(px, py, a, duw) {
+  const s = CW / vak.width;
+  const cx = (px - vak.left) * s, cy = (py - vak.top) * s;
+  const bx = Math.sin(a), by = Math.cos(a);        // richting van de behuizing
+  const nx = Math.cos(a), ny = -Math.sin(a);       // richting van de rij tanden
+  const half = (mesSpan / 2) * s, u0 = -0.03 * tW * s, u1 = 0.11 * tW * s, bereik = half + u1;
+  if (cx < -bereik || cx > CW + bereik || cy < -bereik || cy > CH + bereik) return 0;
+  hctx.globalCompositeOperation = 'destination-out';
+  hctx.beginPath();
+  hctx.moveTo(cx + bx * u0 + nx * half, cy + by * u0 + ny * half);
+  hctx.lineTo(cx + bx * u1 + nx * half, cy + by * u1 + ny * half);
+  hctx.lineTo(cx + bx * u1 - nx * half, cy + by * u1 - ny * half);
+  hctx.lineTo(cx + bx * u0 - nx * half, cy + by * u0 - ny * half);
+  hctx.closePath(); hctx.fill();
+  for (const kant of [-1, 1]) {                    // rafelige rand, zodat het geen strakke streep wordt
+    hctx.beginPath();
+    hctx.arc(cx + nx * half * kant + (Math.random() - 0.5) * 10, cy + ny * half * kant + (Math.random() - 0.5) * 10, 3 + Math.random() * 5, 0, 7);
+    hctx.fill();
+  }
+  hctx.globalCompositeOperation = 'source-over';
+  let nieuw = 0;
+  const k0 = Math.max(0, Math.floor((cx - bereik) / CEL)), k1 = Math.min(kolommen - 1, Math.floor((cx + bereik) / CEL));
+  const r0 = Math.max(0, Math.floor((cy - bereik) / CEL)), r1 = Math.min(rijen - 1, Math.floor((cy + bereik) / CEL));
+  for (let r = r0; r <= r1; r++) for (let k = k0; k <= k1; k++) {
+    const i = r * kolommen + k;
+    if (!raster[i]) continue;
+    const rx = (k + 0.5) * CEL - cx, ry = (r + 0.5) * CEL - cy;
+    const u = rx * bx + ry * by, v = rx * nx + ry * ny;
+    if (u >= u0 - 3 && u <= u1 + 3 && Math.abs(v) <= half + 3) {
+      raster[i] = 0; weg++; nieuw++;
+      if (Math.random() < 0.3) haartje(vak.left + (k + 0.5) * CEL / s, vak.top + (r + 0.5) * CEL / s, duw * 4);
+    }
+  }
+  return nieuw;
+}
+function scheerStap() {
+  const nu = { x: pos.x, y: pos.y, a: hoek };
+  if (vorigeStand && raster && !state.done) {
+    const dx = nu.x - vorigeStand.x, dy = nu.y - vorigeStand.y, da = nu.a - vorigeStand.a;
+    if (Math.abs(dx) + Math.abs(dy) > 0.01 || Math.abs(da) > 0.0005) {
+      const n = Math.min(40, Math.max(1, Math.ceil(Math.max(Math.hypot(dx, dy) / 10, Math.abs(da) / 0.1))));
+      let nieuw = 0;
+      for (let i = 1; i <= n; i++) nieuw += stempel(vorigeStand.x + dx * i / n, vorigeStand.y + dy * i / n, vorigeStand.a + da * i / n, dx);
+      if (nieuw) {
+        laatstGeknipt = performance.now();
+        const deel = weg / totaal;
+        pctEl.textContent = Math.min(100, Math.round(deel / drempel * 100)) + '%';
+        if (deel >= drempel) klaar(false);
+      }
+    }
+  }
+  vorigeStand = nu;
+}
+function haartje(x, y, duw) {
+  if (KALM.matches || deeltjes.length > 700) return;
+  deeltjes.push({
+    x, y, vx: duw * 0.4 + (Math.random() - 0.3) * 160, vy: -40 - Math.random() * 200,
+    draai: Math.random() * 6.3, vd: (Math.random() - 0.5) * 12, len: 5 + Math.random() * 12,
+    krul: (Math.random() - 0.5) * 8, dik: 0.9 + Math.random() * 0.9, leven: 0, duur: 1.3 + Math.random() * 0.9,
+    kleur: HAARKLEUREN[Math.random() * HAARKLEUREN.length | 0]
+  });
+}
+
+// ---------- Beweging ----------
+function beweeg(e) {
+  if (state.done) return;
+  if (buiten) { vorigePos = null; vorigeStand = null; buiten = false; }
+  pos = { x: e.clientX, y: e.clientY };
+  heeftBewogen = true;
+  start();
+}
+intro.addEventListener('pointermove', beweeg);
+intro.addEventListener('pointerdown', e => {
+  if (e.target.closest('button')) return;
+  if (e.pointerType !== 'mouse') buiten = true;    // bij aanraken niet vanaf de vorige plek doortrekken
+  beweeg(e);
+});
+intro.addEventListener('pointerleave', () => { buiten = true; });
+addEventListener('resize', meet);
+
+function start() { if (!bezig) { bezig = true; vorigeTijd = performance.now(); requestAnimationFrame(lus); } }
+function lus(tijd) {
+  const dt = Math.min(0.05, Math.max(0, (tijd - vorigeTijd) / 1000)); vorigeTijd = tijd;
+  if (!introWeg && pos) { slinger(dt); if (!state.done && heeftBewogen) scheerStap(); tekenTondeuze(tijd); }   // scheren pas als je hem zelf beweegt
+  fctx.clearRect(0, 0, innerWidth, innerHeight);
+  fctx.lineCap = 'round';
+  for (const d of deeltjes) {
+    d.leven += dt; d.vy += 1100 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.vx *= 0.99; d.draai += d.vd * dt;
+    const c = Math.cos(d.draai), s = Math.sin(d.draai), h = d.len / 2;
+    fctx.globalAlpha = Math.max(0, Math.min(1, (d.duur - d.leven) / 0.35));
+    fctx.strokeStyle = d.kleur; fctx.lineWidth = d.dik;
+    fctx.beginPath();
+    fctx.moveTo(d.x - c * h, d.y - s * h);
+    fctx.quadraticCurveTo(d.x - s * d.krul, d.y + c * d.krul, d.x + c * h, d.y + s * h);
+    fctx.stroke();
+  }
+  fctx.globalAlpha = 1;
+  deeltjes = deeltjes.filter(d => d.leven < d.duur && d.y < innerHeight + 30);
+  zoem(tijd);
+  if (!introWeg || deeltjes.length) requestAnimationFrame(lus); else bezig = false;
+}
+
+// ---------- Klaar: tondeuze en stoppels schuiven omhoog uit beeld ----------
+function klaar(meteen) {
+  if (state.done) return;
+  state.done = true;
+  pctEl.textContent = '100%';
+  if (!meteen && raster) {
+    const s = vak.width / CW;
+    for (let i = 0, n = 0; i < raster.length && n < 160; i++) if (raster[i] && Math.random() < 0.25) {
+      haartje(vak.left + (i % kolommen + 0.5) * CEL * s, vak.top + (Math.floor(i / kolommen) + 0.5) * CEL * s, 0); n++;
+    }
+  }
+  haar.style.opacity = 0;
+  stilGeluid();
+  const kalm = KALM.matches;
+  setTimeout(() => {
+    intro.classList.add('weg');
+    intro.inert = true;
+    site.inert = inlogOpen;
+    site.classList.add('in');            // de zes blokken komen kort daarna van onderen omhoog
+    document.body.classList.add('klaar');   // de inlogknop wordt geel
+    setTimeout(() => { intro.style.display = 'none'; introWeg = true; }, kalm ? 0 : 1250);
+  }, meteen || kalm ? 0 : 650);
+}
+$('overslaan').addEventListener('click', () => klaar(true));
+
+// ---------- Geluid: de opname van een echte tondeuze, staat standaard aan ----------
+// Een browser laat geluid pas toe na een eerste klik, tik of toets. Tot dan staat alles klaar.
+const geluidKnop = $('geluid'), geluidTip = $('geluidtip');
+if (matchMedia('(pointer: coarse)').matches) geluidTip.textContent = 'Tik één keer voor geluid';
+const geluid = { aan: true, ctx: null, gain: null, buffer: null, bron: null, loopt: false, doel: -1 };
+const LUS_START = 0.4, LUS_DUUR = 10.6;          // de opname is zo gemaakt dat hij zich precies elke 10,6 s herhaalt
+const VOLUME_RUST = 0.38, VOLUME_KNIPPEN = 1.0;  // harder zodra hij haartjes knipt
+
+function geluidKlaarzetten() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    gain.connect(ctx.destination);
+    geluid.ctx = ctx; geluid.gain = gain;
+    fetch('tondeuze-geluid.mp3')
+      .then(r => { if (!r.ok) throw new Error('geen geluidsbestand'); return r.arrayBuffer(); })
+      .then(b => ctx.decodeAudioData(b))
+      .then(buf => { geluid.buffer = buf; geluidStarten(); })
+      .catch(geluidStuk);
+  } catch (err) { geluidStuk(); }
+}
+function geluidStuk() {
+  geluid.aan = false;
+  geluidKnop.textContent = 'Geen geluid';
+  geluidKnop.disabled = true;
+  geluidTip.hidden = true;
+}
+function geluidStarten() {
+  const g = geluid;
+  if (!g.ctx || !g.buffer || !g.aan || state.done) return;
+  const gaan = () => {
+    if (g.ctx.state !== 'running' || !g.aan || state.done) return;
+    if (!g.loopt) {
+      const bron = g.ctx.createBufferSource();
+      bron.buffer = g.buffer;
+      bron.loop = true; bron.loopStart = LUS_START; bron.loopEnd = LUS_START + LUS_DUUR;
+      bron.connect(g.gain);
+      bron.start(0, LUS_START);
+      g.bron = bron; g.loopt = true; g.doel = -1;
+    }
+    geluidTip.hidden = true;
+    start();
+  };
+  if (g.ctx.state === 'running') gaan();
+  else { try { g.ctx.resume().then(gaan, () => {}); } catch (err) {} }
+}
+for (const soort of ['pointerdown', 'keydown', 'click', 'touchend']) addEventListener(soort, geluidStarten, true);
+geluidKnop.addEventListener('click', () => {
+  if (geluidKnop.disabled) return;
+  geluid.aan = !geluid.aan;
+  geluidKnop.textContent = geluid.aan ? 'Geluid uit' : 'Geluid aan';
+  if (geluid.aan) { geluidTip.hidden = geluid.loopt; geluidStarten(); } else geluidTip.hidden = true;
+});
+function zoem(tijd) {
+  const g = geluid;
+  if (!g.loopt) return;
+  const doel = (!g.aan || state.done || inlogOpen) ? 0 : (tijd - laatstGeknipt < 140 ? VOLUME_KNIPPEN : VOLUME_RUST);   // stil zolang de inlogpagina open is
+  if (doel !== g.doel) {
+    g.gain.gain.setTargetAtTime(doel, g.ctx.currentTime, doel > g.doel ? 0.03 : 0.12);   // snel harder, rustig weer zachter
+    g.doel = doel;
+  }
+}
+function stilGeluid() {
+  const g = geluid;
+  if (!g.loopt) return;
+  g.gain.gain.setTargetAtTime(0, g.ctx.currentTime, 0.25);
+  g.doel = 0;
+  setTimeout(() => { try { g.bron.stop(); } catch (err) {} g.loopt = false; }, 1600);
+}
+
+// ---------- Inlogpagina: eigen weergave, te openen via #inloggen en #account-aanmaken ----------
+const inlogpagina = $('inlogpagina'), inlogform = $('inlogform'), regform = $('registreerform');
+let inlogOpen = false;
+const kaarten = {
+  'inloggen': inlogform, 'account-aanmaken': regform, 'wachtwoord-vergeten': $('vergetenform'),
+  'bevestig-je-account': $('bevestigkaart'), 'profiel': $('profielform'), 'account': $('accountkaart'),
+  'bevestigd': $('laadkaart')      // hier komt de link uit de bevestigingsmail op uit; js/account.js stuurt je daarna door
+};
+function toonWeergave() {
+  const kaart = kaarten[location.hash.replace('#', '')], open = !!kaart, was = inlogOpen;
+  inlogOpen = open;
+  inlogpagina.hidden = !open;
+  document.body.classList.toggle('inlog-open', open);
+  intro.inert = open || state.done;
+  site.inert = open || !state.done;
+  for (const k of Object.values(kaarten)) k.hidden = k !== kaart;
+  if (open) { inlogpagina.scrollTop = 0; kaart.querySelector('input:not([type=file]),a.ip-knop,button')?.focus(); }
+  else if (was) $('inlogknop').focus();
+}
+addEventListener('hashchange', toonWeergave);
+addEventListener('keydown', e => { if (e.key === 'Escape' && inlogOpen) location.hash = 'start'; });
+for (const oog of document.querySelectorAll('.oog')) oog.addEventListener('click', () => {
+  const veld = oog.parentElement.querySelector('input'), tonen = veld.type === 'password';
+  veld.type = tonen ? 'text' : 'password';
+  oog.setAttribute('aria-pressed', String(tonen));
+  oog.setAttribute('aria-label', tonen ? 'Wachtwoord verbergen' : 'Wachtwoord tonen');
+});
+// De formulieren zelf (inloggen, account maken, bevestigen, profiel) regelt js/account.js.
+window.snorgames = { introOverslaan: () => klaar(true) };
+
+// ---------- Achtergrond: fijne filmkorrel, op de pixel van het scherm gemaakt ----------
+function maakKorrel() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), n = Math.round(180 * dpr);
+  const c = document.createElement('canvas'); c.width = c.height = n;
+  const x = c.getContext('2d'), beeld = x.createImageData(n, n), d = beeld.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const g = (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;   // ongeveer normaal verdeeld, -1 tot 1
+    d[i] = d[i + 1] = d[i + 2] = 255;
+    d[i + 3] = Math.max(0, Math.min(255, (0.034 + 0.026 * g) * 255));
+  }
+  x.putImageData(beeld, 0, 0);
+  document.documentElement.style.setProperty('--korrel', `url(${c.toDataURL()})`);
+}
+try { maakKorrel(); } catch (err) { /* zonder korrel blijft de achtergrond gewoon donker */ }
+
+// ---------- Opstarten ----------
+meet();
+start();
+geluidKlaarzetten();
+toonWeergave();
+}
+</script>
+<script type="module" src="js/account.js?v=1"></script>
+</body>
+</html>
