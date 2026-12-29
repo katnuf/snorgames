@@ -7,7 +7,16 @@
    3. #profiel              foto, naam, geboortedatum en telefoonnummer invullen
    4. #account              je eigen gegevens en uitloggen */
 
-import { snijFoto } from './snijder.js?v=1';
+const VERSIE = '3';              // moet gelijk zijn aan <meta name="snor-versie"> in index.html
+if (document.querySelector('meta[name="snor-versie"]')?.content !== VERSIE) {
+  /* De browser heeft nog een oude pagina onthouden, maar al wel dit nieuwe bestand.
+     Eén keer opnieuw ophalen lost dat op. */
+  let eerder = false;
+  try { eerder = sessionStorage.getItem('snorHerladen') === VERSIE; sessionStorage.setItem('snorHerladen', VERSIE); } catch (err) {}
+  if (!eerder) location.reload();
+  else { const tekst = document.getElementById('laadtekst'); if (tekst) tekst.textContent = 'Er is een nieuwe versie. Ververs de pagina.'; }
+  throw new Error('Deze pagina is ouder dan het script; hij wordt opnieuw geladen.');
+}
 
 const FB = 'https://www.gstatic.com/firebasejs/13.5.1/';
 const $ = id => document.getElementById(id);
@@ -367,6 +376,7 @@ $('foto').addEventListener('change', async e => {
   e.target.value = '';                           // zo kun je daarna dezelfde foto nog eens kiezen
   if (!bestand) return;
   try {
+    const { snijFoto } = await import('./snijder.js?v=2');
     const gesneden = await snijFoto(bestand);    // opent het venster waarin je de foto rond bijsnijdt
     if (!gesneden) return;
     nieuweFoto = gesneden;

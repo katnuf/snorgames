@@ -11,5 +11,8 @@ De site van Snorgames: snor je weg en speel samen.
 - `privacy.html` – wat we van spelers bewaren
 
 De site staat op GitHub Pages. Elke wijziging op `main` staat een minuut later online.
-Verander je een bestand in `js/`, hoog dan het nummer achter `?v=` op,
-zodat bezoekers de nieuwe versie krijgen.
+
+Browsers onthouden de pagina tien minuten. Daarom bij elke wijziging in `index.html` of `js/`:
+hoog het nummer achter `?v=` op bij het bestand dat je veranderde, en zet `snor-versie` in
+`index.html` en `VERSIE` in `js/account.js` op hetzelfde nieuwe nummer. Een bezoeker met een
+oude pagina haalt dan vanzelf de nieuwe op.
