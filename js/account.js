@@ -5,7 +5,9 @@
    1. #account-aanmaken     account maken, er gaat een bevestigingsmail de deur uit
    2. #bevestig-je-account  wachten tot de link in de mail is aangeklikt (gaat vanzelf verder)
    3. #profiel              foto, naam, geboortedatum en telefoonnummer invullen
-   4. #account              je eigen gegevens, uitloggen, account verwijderen */
+   4. #account              je eigen gegevens en uitloggen */
+
+import { snijFoto } from './snijder.js?v=1';
 
 const FB = 'https://www.gstatic.com/firebasejs/13.5.1/';
 const $ = id => document.getElementById(id);
@@ -26,7 +28,7 @@ let A, F, auth, db;              // Firebase-onderdelen, pas geladen als ze nodi
 let user;                        // undefined = nog niet bekend, null = niet ingelogd
 let profiel;                     // undefined = nog niet bekend, null = nog niet ingevuld
 let fout = false;                // Firebase is niet te bereiken
-let nieuweFoto = null;           // gekozen foto, al verkleind
+let nieuweFoto = null;           // gekozen foto, al bijgesneden
 let notitie = '';                // melding die op de inlogpagina moet verschijnen
 
 const hash = () => location.hash.slice(1);
@@ -127,15 +129,80 @@ function vulProfiel() {
   const bestaand = staat() === 'compleet', sleutel = user.uid + (bestaand ? ':b' : ':n');
   $('profielsub').textContent = bestaand ? 'Pas hier je gegevens aan.' : 'Je account is bevestigd. Nog een paar dingen en je kunt spelen.';
   $('profielknop').textContent = bestaand ? 'Opslaan' : 'Opslaan en spelen';
-  $('geboortedatum').max = new Date().toISOString().slice(0, 10);
   if (gevuldVoor === sleutel) return;          // niet overschrijven wat je net zelf hebt getypt
   gevuldVoor = sleutel;
   nieuweFoto = null;
   $('foto').value = '';
-  for (const veld of ['voornaam', 'achternaam', 'geboortedatum', 'telefoon']) $(veld).value = bestaand ? profiel[veld] || '' : '';
+  for (const veld of ['voornaam', 'achternaam']) $(veld).value = bestaand ? profiel[veld] || '' : '';
+  zetDatum(bestaand ? profiel.geboortedatum : '');
+  const ruw = bestaand ? profiel.telefoon || '' : '';
+  $('telefoon').value = ruw;
+  $('land').value = (bestaand && profiel.land) || 'NL';
+  toonLand();
+  /* Zodra de lijst met landen er is: het nummer netjes tonen zoals je het in dat land schrijft. */
+  laadTelefoon().then(() => { if (gevuldVoor === sleutel && $('telefoon').value === ruw) zetTelefoon(bestaand ? profiel.land : 'NL', ruw); }).catch(() => {});
   toonFoto('fotovoorbeeld', 'fotoleeg', bestaand ? profiel.foto : '');
+  $('fotoknoptekst').textContent = bestaand && profiel.foto ? 'Andere foto kiezen' : 'Profielfoto kiezen';
   meld('profielmelding', '');
 }
+
+/* ---------- geboortedatum: dag, maand en jaar kiezen ---------- */
+function vulDatumKeuzes() {
+  const twee = n => String(n).padStart(2, '0'), nu = new Date().getFullYear();
+  const maand = new Intl.DateTimeFormat('nl', { month: 'long' });
+  for (let d = 1; d <= 31; d++) $('gb-dag').add(new Option(d, twee(d)));
+  for (let m = 0; m < 12; m++) $('gb-maand').add(new Option(maand.format(new Date(2000, m, 1)), twee(m + 1)));
+  for (let j = nu; j >= nu - 110; j--) $('gb-jaar').add(new Option(j, j));
+}
+function leesDatum() {
+  const j = $('gb-jaar').value, m = $('gb-maand').value, d = $('gb-dag').value;
+  return j && m && d ? `${j}-${m}-${d}` : '';
+}
+function zetDatum(datum) {
+  const [j = '', m = '', d = ''] = (datum || '').split('-');
+  $('gb-jaar').value = j; $('gb-maand').value = m; $('gb-dag').value = d;
+}
+vulDatumKeuzes();
+
+/* ---------- telefoonnummer: land kiezen, de rest van het nummer typen ---------- */
+let tel = null;                  // kent de nummers van alle landen; pas geladen als het profiel opengaat
+let telLaden = null;
+function laadTelefoon() {
+  telLaden ??= new Promise((klaar, mis) => {
+    const s = document.createElement('script');
+    s.src = 'js/libphonenumber-min.js?v=1';
+    s.onload = () => { tel = window.libphonenumber; vulLanden(); klaar(); };
+    s.onerror = () => { telLaden = null; s.remove(); mis(nl('Laden lukt niet. Check je internet en probeer het opnieuw.')); };
+    document.head.append(s);
+  });
+  return telLaden;
+}
+function vulLanden() {
+  const kies = $('land'), gekozen = kies.value || 'NL';
+  const naam = new Intl.DisplayNames(['nl'], { type: 'region' });
+  const noem = c => { try { return naam.of(c) || c; } catch (err) { return c; } };
+  const landen = tel.getCountries().map(c => ({ c, n: noem(c), k: tel.getCountryCallingCode(c) })).sort((a, b) => a.n.localeCompare(b.n, 'nl'));
+  const optie = l => new Option(`${l.n} (+${l.k})`, l.c);
+  const streep = new Option('──────────', '');
+  streep.disabled = true;
+  /* Nederland en België bovenaan, daaronder alles op alfabet. */
+  kies.replaceChildren(...['NL', 'BE'].map(c => optie(landen.find(l => l.c === c))), streep, ...landen.map(optie));
+  kies.value = gekozen;
+  toonLand();
+}
+/* In het vakje zelf staat alleen de korte vorm, bijvoorbeeld "NL +31". */
+function toonLand() {
+  const kies = $('land'), code = /\(\+(\d+)\)/.exec(kies.selectedOptions[0]?.textContent || '')?.[1];
+  $('landtekst').textContent = kies.value + (code ? ' +' + code : '');
+}
+function zetTelefoon(land, nummer) {
+  const p = nummer && tel.parsePhoneNumberFromString(nummer, land || 'NL');
+  if (!p) return;
+  if (p.country) $('land').value = p.country;
+  $('telefoon').value = p.formatNational();
+  toonLand();
+}
+$('land').addEventListener('change', toonLand);
 function vulAccount() {
   $('accountnaam').textContent = profiel.voornaam + ' ' + profiel.achternaam;
   $('accountgebruiker').textContent = profiel.gebruikersnaam ? '@' + profiel.gebruikersnaam : '';
@@ -167,7 +234,7 @@ async function route() {
   if (h === 'inloggen' && notitie) { meld('inlogmelding', notitie); notitie = ''; }
   if (h === 'bevestig-je-account') $('bevestigadres').textContent = user.email;
   if (h === 'profiel') vulProfiel();
-  if (h === 'account') { vulAccount(); $('wegform').hidden = true; meld('accountmelding', ''); }
+  if (h === 'account') { vulAccount(); meld('accountmelding', ''); }
   if (h !== 'profiel') gevuldVoor = null;
 }
 addEventListener('hashchange', () => route().catch(console.error));
@@ -295,33 +362,18 @@ knop('anderadres', 'bevestigmelding', async () => {
 });
 
 /* ---------- profiel ---------- */
-async function verkleinFoto(bestand) {
-  if (!bestand.type.startsWith('image/')) throw nl('Kies een foto.');
-  const url = URL.createObjectURL(bestand);
-  try {
-    const img = new Image();
-    img.src = url;
-    await img.decode();
-    const maat = 256, c = document.createElement('canvas');
-    c.width = c.height = maat;
-    const s = Math.max(maat / img.naturalWidth, maat / img.naturalHeight), w = img.naturalWidth * s, h = img.naturalHeight * s;
-    const x = c.getContext('2d');
-    x.fillStyle = '#121214';
-    x.fillRect(0, 0, maat, maat);
-    x.drawImage(img, (maat - w) / 2, (maat - h) / 2, w, h);
-    return c.toDataURL('image/jpeg', 0.82);
-  } catch (err) {
-    throw nl('Deze foto kunnen we niet openen. Kies een andere.');
-  } finally { URL.revokeObjectURL(url); }
-}
 $('foto').addEventListener('change', async e => {
   const bestand = e.target.files[0];
+  e.target.value = '';                           // zo kun je daarna dezelfde foto nog eens kiezen
   if (!bestand) return;
   try {
-    nieuweFoto = await verkleinFoto(bestand);
+    const gesneden = await snijFoto(bestand);    // opent het venster waarin je de foto rond bijsnijdt
+    if (!gesneden) return;
+    nieuweFoto = gesneden;
     toonFoto('fotovoorbeeld', 'fotoleeg', nieuweFoto);
+    $('fotoknoptekst').textContent = 'Andere foto kiezen';
     meld('profielmelding', '');
-  } catch (err) { e.target.value = ''; meld('profielmelding', foutTekst(err), true); }
+  } catch (err) { meld('profielmelding', foutTekst(err), true); }
 });
 function leeftijd(datum) {
   const [j, m, d] = datum.split('-').map(Number), nu = new Date();
@@ -332,14 +384,19 @@ function leeftijd(datum) {
 formulier('profielform', 'profielmelding', async () => {
   const eerste = staat() === 'geenprofiel';
   const voornaam = $('voornaam').value.trim(), achternaam = $('achternaam').value.trim();
-  const geboortedatum = $('geboortedatum').value, telefoon = $('telefoon').value.trim().replace(/\s+/g, ' ');
+  const geboortedatum = leesDatum();
   if (!voornaam || !achternaam) throw nl('Vul je voornaam en achternaam in.');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(geboortedatum) || leeftijd(geboortedatum) < 0 || leeftijd(geboortedatum) > 120) throw nl('Check je geboortedatum.');
-  if (!/^[+0-9 ()-]{6,20}$/.test(telefoon) || telefoon.replace(/\D/g, '').length < 6) throw nl('Check je telefoonnummer.');
+  if (!geboortedatum) throw nl('Kies je geboortedatum.');
+  const [j, m, d] = geboortedatum.split('-').map(Number), dag = new Date(Date.UTC(j, m - 1, d));
+  if (dag.getUTCMonth() !== m - 1 || leeftijd(geboortedatum) < 0 || leeftijd(geboortedatum) > 120) throw nl('Die datum klopt niet. Check je geboortedatum.');
+  await laadTelefoon();
+  const nummer = tel.parsePhoneNumberFromString($('telefoon').value, $('land').value);
+  if (!nummer || !nummer.isValid()) throw nl('Dit nummer klopt niet voor het gekozen land. Check je telefoonnummer.');
+  const land = nummer.country || $('land').value, telefoon = nummer.number;      // bijvoorbeeld NL en +31612345678
 
   const gegevens = {
     gebruikersnaam: (profiel?.gebruikersnaam || user.displayName || voornaam).slice(0, 30),
-    voornaam, achternaam, geboortedatum, telefoon,
+    voornaam, achternaam, geboortedatum, land, telefoon,
     bijgewerkt: F.serverTimestamp()
   };
   const foto = nieuweFoto || profiel?.foto;
@@ -361,22 +418,5 @@ knop('uitloggen', 'accountmelding', async () => {
   ga('start');
   await A.signOut(auth);
 });
-$('wegknop').addEventListener('click', () => {
-  const f = $('wegform');
-  f.hidden = !f.hidden;
-  meld('wegmelding', '');
-  if (!f.hidden) $('wachtwoord4').focus();
-});
-formulier('wegform', 'wegmelding', async f => {
-  await A.reauthenticateWithCredential(user, A.EmailAuthProvider.credential(user.email, $('wachtwoord4').value));
-  await F.deleteDoc(F.doc(db, 'spelers', user.uid));
-  await A.deleteUser(user);
-  f.reset();
-  await bijwerken(null);
-  notitie = 'Je account en je gegevens zijn verwijderd.';
-  ga('inloggen');
-  await route();
-});
-
 /* In het iPhone-voorbeeld (#iphone) draait de site in een lijstje; daar hoeft dit bestand niks te doen. */
 if (!document.documentElement.classList.contains('voorbeeld')) start();
