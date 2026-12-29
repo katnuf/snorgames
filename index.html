@@ -108,8 +108,12 @@ if (document.documentElement.classList.contains('voorbeeld')) {
 <style>
 #site{min-height:100vh;display:grid;place-items:center;padding:4vh 0;overflow:hidden}
 .blokken{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:clamp(12px,2vw,26px);width:min(95vw,1640px);aspect-ratio:2.35/1;max-height:72vh}
-.blok{border-radius:clamp(14px,2vw,26px);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 24px 60px rgba(0,0,0,.35);opacity:0;transform:translate3d(0,30vh,0) scale(.97);will-change:transform,opacity}
-#site.in .blok{opacity:1;transform:none;transition:transform 2.1s cubic-bezier(.22,.8,.26,1),opacity 1.5s ease;transition-delay:calc(var(--i)*120ms + 700ms)}
+.blok{display:block;width:100%;height:100%;margin:0;padding:0;appearance:none;-webkit-appearance:none;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:clamp(14px,2vw,26px);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 24px 60px rgba(0,0,0,.35);opacity:0;transform:translate3d(0,30vh,0) scale(.97);will-change:transform,opacity}
+/* binnenkomen gaat traag en om de beurt; oplichten en groter worden gaat meteen */
+#site.in .blok{opacity:1;transform:none;transition:transform 2.1s cubic-bezier(.22,.8,.26,1),opacity 1.5s ease,scale .28s cubic-bezier(.2,.8,.3,1),background-color .28s ease,border-color .28s ease,box-shadow .28s ease;transition-delay:calc(var(--i)*120ms + 700ms),calc(var(--i)*120ms + 700ms),0s,0s,0s,0s}
+@media (hover:hover){.blok:hover{scale:1.03;background-color:rgba(255,255,255,.085);border-color:rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 30px 70px rgba(0,0,0,.45)}}
+.blok:focus-visible{outline:2px solid var(--yel);outline-offset:4px;scale:1.03;background-color:rgba(255,255,255,.085);border-color:rgba(255,255,255,.22)}
+.blok:active{scale:.985;background-color:rgba(255,255,255,.1)}
 @media (max-width:720px){.blokken{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));width:92vw;aspect-ratio:.67/1;max-height:78vh}}
 </style>
 <style>
@@ -303,13 +307,13 @@ body.account-laden #laadkaart{display:flex}
 </div>
 
 <main id="site" inert>
-  <div class="blokken" aria-label="Zes lege blokken">
-    <div class="blok" style="--i:0"></div>
-    <div class="blok" style="--i:1"></div>
-    <div class="blok" style="--i:2"></div>
-    <div class="blok" style="--i:3"></div>
-    <div class="blok" style="--i:4"></div>
-    <div class="blok" style="--i:5"></div>
+  <div class="blokken">
+    <button type="button" class="blok" style="--i:0" aria-label="Vak 1"></button>
+    <button type="button" class="blok" style="--i:1" aria-label="Vak 2"></button>
+    <button type="button" class="blok" style="--i:2" aria-label="Vak 3"></button>
+    <button type="button" class="blok" style="--i:3" aria-label="Vak 4"></button>
+    <button type="button" class="blok" style="--i:4" aria-label="Vak 5"></button>
+    <button type="button" class="blok" style="--i:5" aria-label="Vak 6"></button>
   </div>
 </main>
 
@@ -341,6 +345,9 @@ let deeltjes = [], vorigeTijd = 0;
 let hoek = 0, hoeksnelheid = 0;      // hoek van de behuizing t.o.v. recht naar beneden
 let vorigePos = null, vorigeV = { x: 0, y: 0 }, versnelling = { x: 0, y: 0 }, vorigeStand = null;
 const ZWAARTEKRACHT = 3000, DEMPING = 3.4, KOPPELING = 0.4;   // zwaar: hij reageert traag op je beweging
+// Waar je hem vasthoudt. Met de muis bij de scheerkop (0). Met je vinger in het midden, zodat je vinger niet voor de scheerkop zit.
+const GREEP_MIDDEN = TONDEUZE.mesX - 0.5;
+let greep = 0;
 let introWeg = false, rol = 0, stand = -1;   // rol: -1 tot 1, hoe ver hij om zijn as gedraaid is
 
 // ---------- Maten ----------
@@ -358,7 +365,13 @@ function meet() {
   fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (!heeftBewogen) parkeer();
 }
+// Waar de scheerkop is: bij de muis, of (met je vinger) een halve tondeuze verderop.
+function mesPlek() {
+  const d = greep * tW;
+  return { x: pos.x - Math.sin(hoek) * d, y: pos.y - Math.cos(hoek) * d };
+}
 function parkeer() {
+  greep = 0;
   // naast de snor als daar ruimte is, anders (telefoon) erboven: hij mag niet al over de snor hangen
   pos = vak.left >= 60 ? { x: Math.max(84, vak.left - 20), y: vak.top + vak.height * 0.3 } : { x: Math.max(70, innerWidth * 0.2), y: Math.max(96, vak.top - tW - 24) };
   vorigePos = null; vorigeStand = null; vorigeV = { x: 0, y: 0 }; versnelling = { x: 0, y: 0 };
@@ -368,7 +381,7 @@ function parkeer() {
 }
 function tekenTondeuze(tijd) {
   if (!pos) return;
-  let x = pos.x, y = pos.y;
+  let { x, y } = mesPlek();
   if (!KALM.matches && tijd - laatstGeknipt < 90) { x += (Math.random() - 0.5) * 2.4; y += (Math.random() - 0.5) * 2.4; }
   // in het plaatje wijst de behuizing naar links; draai hem naar de richting waarin hij hangt
   const draai = Math.atan2(-Math.cos(hoek), -Math.sin(hoek));
@@ -513,7 +526,7 @@ function stempel(px, py, a, duw) {
   return nieuw;
 }
 function scheerStap() {
-  const nu = { x: pos.x, y: pos.y, a: hoek };
+  const nu = { ...mesPlek(), a: hoek };
   if (vorigeStand && raster && !state.done) {
     const dx = nu.x - vorigeStand.x, dy = nu.y - vorigeStand.y, da = nu.a - vorigeStand.a;
     if (Math.abs(dx) + Math.abs(dy) > 0.01 || Math.abs(da) > 0.0005) {
@@ -544,6 +557,8 @@ function haartje(x, y, duw) {
 function beweeg(e) {
   if (state.done) return;
   if (buiten) { vorigePos = null; vorigeStand = null; buiten = false; }
+  const g = e.pointerType === 'touch' ? GREEP_MIDDEN : 0;
+  if (g !== greep) { greep = g; vorigeStand = null; }      // andere greep: niet doortrekken vanaf de vorige plek
   pos = { x: e.clientX, y: e.clientY };
   heeftBewogen = true;
   start();
