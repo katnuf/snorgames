@@ -32,7 +32,7 @@ button{font:inherit;cursor:pointer}
 })();
 </script>
 <style>
-html.voorbeeld #intro,html.voorbeeld #site,html.voorbeeld #inlogknop,html.voorbeeld #inlogpagina{display:none!important}
+html.voorbeeld #intro,html.voorbeeld #site,html.voorbeeld #fx,html.voorbeeld #inlogknop,html.voorbeeld #inlogpagina{display:none!important}
 #voorbeeld{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#050506;overflow:hidden}
 #voorbeeld[hidden]{display:none}
 .toestel{flex:none;width:418px;height:872px;padding:12px;border-radius:62px;background:#0c0c0e;border:2px solid #2e2e33;box-shadow:0 0 0 2px #000,0 40px 100px rgba(0,0,0,.6)}
@@ -80,7 +80,7 @@ if (document.documentElement.classList.contains('voorbeeld')) {
 .uitleg b{font-weight:600;color:var(--yel);min-width:3.2em;font-variant-numeric:tabular-nums}
 #overslaan{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:3;border:none;background:transparent;color:var(--mut);height:44px;padding:0 16px;font-family:'Bricolage Grotesque',Inter,sans-serif;font-weight:600;font-size:12px;letter-spacing:.16em;text-transform:uppercase}
 .geluidhoek{position:absolute;left:32px;bottom:22px;z-index:3;display:flex;align-items:center;gap:12px;font-size:13px;color:var(--mut)}
-#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:12}
 @media (max-width:720px){.intro-top{min-height:80px;padding:18px 20px}.logo{font-size:20px;gap:10px}#snorbox{width:96vw}.uitleg{font-size:18px}.geluidhoek{left:20px;bottom:18px;flex-direction:column-reverse;align-items:flex-start;gap:8px}#overslaan{left:auto;right:6px;bottom:18px;transform:none}}
 #tondeuze{position:absolute;left:0;top:0;z-index:5;pointer-events:none;will-change:transform;filter:drop-shadow(0 16px 22px rgba(0,0,0,.55));visibility:hidden}
 </style>
@@ -102,7 +102,6 @@ if (document.documentElement.classList.contains('voorbeeld')) {
   </div>
   <div class="geluidhoek"><button class="knop-klein" id="geluid">Geluid uit</button><span id="geluidtip">Klik één keer voor geluid</span></div>
   <button id="overslaan">Overslaan</button>
-  <canvas id="fx" aria-hidden="true"></canvas>
   <canvas id="tondeuze" aria-hidden="true"></canvas>
 </div>
 
@@ -125,6 +124,7 @@ if (document.documentElement.classList.contains('voorbeeld')) {
 body.klaar #inlogknop{background:var(--yel)}
 body.inlog-open #inlogknop{display:none}
 </style>
+<canvas id="fx" aria-hidden="true"></canvas>
 <a id="inlogknop" href="#inloggen"><img id="knopfoto" alt="" hidden><span id="knoptekst">Inloggen</span></a>
 
 <style>
@@ -394,6 +394,7 @@ let raster = null, kolommen = 0, rijen = 0, totaal = 0, weg = 0;
 let drempel = KLAAR_BIJ;
 let vak = null, tW = 0, tH = 0, mesSpan = 0;
 let pos = null, laatstGeknipt = 0, heeftBewogen = false, bezig = false, buiten = false;
+let laatstePlek = null;              // waar de scheerkop was toen er voor het laatst haar af ging
 let deeltjes = [], vorigeTijd = 0;
 // slinger: de tondeuze hangt bij de scheerkop aan de muis
 let hoek = 0, hoeksnelheid = 0;      // hoek van de behuizing t.o.v. recht naar beneden
@@ -590,6 +591,7 @@ function scheerStap() {
       for (let i = 1; i <= n; i++) nieuw += stempel(vorigeStand.x + dx * i / n, vorigeStand.y + dy * i / n, vorigeStand.a + da * i / n, dx);
       if (nieuw) {
         laatstGeknipt = performance.now();
+        laatstePlek = { x: nu.x, y: nu.y };
         const deel = weg / totaal;
         pctEl.textContent = Math.min(100, Math.round(deel / drempel * 100)) + '%';
         if (deel >= drempel) klaar(false);
@@ -654,12 +656,7 @@ function klaar(meteen) {
   if (state.done) return;
   state.done = true;
   pctEl.textContent = '100%';
-  if (!meteen && raster) {
-    const s = vak.width / CW;
-    for (let i = 0, n = 0; i < raster.length && n < 160; i++) if (raster[i] && Math.random() < 0.25) {
-      haartje(vak.left + (i % kolommen + 0.5) * CEL * s, vak.top + (Math.floor(i / kolommen) + 0.5) * CEL * s, 0); n++;
-    }
-  }
+  if (!meteen && laatstePlek) navallen();
   haar.style.opacity = 0;
   stilGeluid();
   const kalm = KALM.matches;
@@ -671,6 +668,22 @@ function klaar(meteen) {
     document.body.classList.add('klaar');   // de inlogknop wordt geel
     setTimeout(() => { intro.style.display = 'none'; introWeg = true; }, kalm ? 0 : 1250);
   }, meteen || kalm ? 0 : 650);
+}
+// Na de laatste haal vallen er nog een paar haartjes, op de plek waar het laatst geschoren is.
+// Ze blijven vallen terwijl de snor omhoog schuift en de vakjes in beeld komen.
+function navallen() {
+  const plek = laatstePlek, breed = mesSpan * 0.45, begin = performance.now();
+  const laat = aantal => {
+    const y = plek.y + intro.getBoundingClientRect().top;       // de plek schuift mee omhoog met de snor
+    if (y < -20) return false;
+    for (let i = 0; i < aantal; i++) haartje(plek.x + (Math.random() - 0.5) * 2 * breed, y + (Math.random() - 0.5) * 14, 0);
+    start();
+    return true;
+  };
+  laat(12);
+  const klok = setInterval(() => {
+    if (performance.now() - begin > 1700 || !laat(Math.random() < 0.45 ? 2 : 1)) clearInterval(klok);
+  }, 75);
 }
 $('overslaan').addEventListener('click', () => klaar(true));
 
