@@ -2,8 +2,9 @@
 
 De site van Snorgames: snor je weg en speel samen.
 
-- `index.html` – de intro met de snor en de tondeuze, de zes blokken, de accountpagina's en de vriendenpagina
+- `index.html` – de intro met de snor en de tondeuze, de acht vakjes met spellen, de pagina van elk spel, de accountpagina's en de vriendenpagina
 - `js/account.js` – inloggen, account maken, mailadres bevestigen, profiel en account verwijderen
+- `js/spellen.js` – alle spellen: korte uitleg, aantal spelers en spelregels. De logo's staan in `img/spellen/<naam>.webp`
 - `js/samen.js` – voor elk spel: wie speelt er, vrienden, records en kamers (zie hieronder)
 - `spellen/<naam>/` – de spellen zelf
 - `js/snijder.js` – het venster waarin je je profielfoto rond bijsnijdt
@@ -11,6 +12,12 @@ De site van Snorgames: snor je weg en speel samen.
 - `js/firebase-config.js` – koppeling met het Firebase-project `snorgames-nl` (niet geheim)
 - `firestore.rules` – de regels van de database, zoals ze in Firebase staan
 - `privacy.html` – wat we van spelers bewaren
+
+## Een spel op de site zetten of live zetten
+
+- Logo in `img/spellen/<naam>.webp`, tekst in `js/spellen.js` en een vakje in `index.html`.
+- Zonder `speel` staat er "Binnenkort beschikbaar" met de knop "Hou me op de hoogte". Vul je `speel` in, dan wordt dat een knop Spelen. Verander dan ook `<em>Binnenkort</em>` in het vakje.
+- Wie bericht wil, staat in Firebase bij Firestore Database, `meldingen`: het e-mailadres en de spellen. De mail gaat niet vanzelf. Verstuur hem met de hand als een spel live gaat.
 
 ## Een spel op snorgames
 

@@ -38,6 +38,20 @@ service cloud.firestore {
       allow delete: if eigenaar(uid);
     }
 
+    // ---------- hou me op de hoogte ----------
+    // Van welke spellen je een mail wilt als ze er zijn. Alleen je eigen, bevestigde e-mailadres kan erin.
+    match /meldingen/{uid} {
+      allow get: if eigenaar(uid) && lid();
+      allow create, update: if eigenaar(uid) && lid()
+        && request.resource.data.keys().hasOnly(['email', 'spellen', 'bijgewerkt'])
+        && request.resource.data.keys().hasAll(['email', 'spellen', 'bijgewerkt'])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.spellen is list
+        && request.resource.data.spellen.size() >= 1 && request.resource.data.spellen.size() <= 40
+        && request.resource.data.bijgewerkt == request.time;
+      allow delete: if eigenaar(uid);
+    }
+
     // ---------- vrienden ----------
     // Een kaart is wat je vrienden van je zien: gebruikersnaam, een klein fotootje en je records.
     function paar(a, b) {

@@ -8,7 +8,7 @@
    4. #account              je eigen gegevens en uitloggen
    Daarna ook: #vrienden (je vriendenlijst) en #vriend-CODE (de link die je van een vriend krijgt). */
 
-const VERSIE = '5';              // moet gelijk zijn aan <meta name="snor-versie"> in index.html
+const VERSIE = '6';              // moet gelijk zijn aan <meta name="snor-versie"> in index.html
 if (document.querySelector('meta[name="snor-versie"]')?.content !== VERSIE) {
   /* De browser heeft nog een oude pagina onthouden, maar al wel dit nieuwe bestand.
      Eén keer opnieuw ophalen lost dat op. */
@@ -42,7 +42,7 @@ let nieuweFoto = null;           // gekozen foto, al bijgesneden
 let notitie = '';                // melding die op de inlogpagina moet verschijnen
 /* De pagina's van de spellen. Klik je op een spel terwijl je nog niet bent ingelogd,
    dan ga je eerst naar inloggen en daarna alsnog naar dat spel. */
-const SPELLEN = ['wie-wil-een-millie', 'de-slimste-drerrie', 'wie-is-de-snor', 'de-snitch'];
+const SPELLEN = Object.keys(window.SPELLEN);       // de lijst staat in js/spellen.js
 let naInloggen = '';
 /* Kwam je van een spel (js/samen.js stuurt je hierheen als je nog niet bent ingelogd), dan ga je daarna daar weer naartoe. */
 function terugNaarSpel() {
@@ -271,6 +271,7 @@ async function route() {
   if (h === 'profiel') vulProfiel();
   if (h === 'account') { vulAccount(); meld('accountmelding', ''); }
   if (h === 'vrienden') await toonVrienden();
+  if (SPELLEN.includes(h)) await toonMeld(h);
   if (h !== 'profiel') gevuldVoor = null;
 }
 addEventListener('hashchange', () => route().catch(console.error));
@@ -297,7 +298,7 @@ async function laadProfiel() {
 let wachtrij = Promise.resolve();
 function bijwerken(u) {
   wachtrij = wachtrij.then(async () => {
-    if ((u?.uid || null) !== (user?.uid || null)) profiel = undefined;   // nooit het profiel van een ander laten staan
+    if ((u?.uid || null) !== (user?.uid || null)) { profiel = undefined; meldingen = undefined; }   // nooit het profiel van een ander laten staan
     user = u || null;
     try { await laadProfiel(); }
     catch (err) { console.error(err); fout = true; }
@@ -507,6 +508,43 @@ knop('vriendlink', 'vriendmelding', async () => {
   const url = (await laadSamen()).vriendLink();
   if (navigator.share) { try { await navigator.share({ title: 'Snorgames', text: 'Word mijn vriend op Snorgames', url }); return; } catch (err) { if (err.name === 'AbortError') return; } }
   await navigator.clipboard.writeText(url).then(() => meld('vriendmelding', 'De link is gekopieerd. Plak hem in een appje.'), () => meld('vriendmelding', url));
+});
+
+/* ---------- hou me op de hoogte: van welke spellen wil je een mail als ze er zijn? ----------
+   Staat in de database bij meldingen/<jouw id>: je e-mailadres en de namen van de spellen. Alleen jij en de beheerders kunnen erbij.
+   De mail zelf versturen we met de hand zodra een spel er is. */
+let meldingen;                   // undefined = nog niet opgehaald, null = de database staat dit nog niet toe (firestore.rules niet bijgewerkt)
+async function haalMeldingen() {
+  if (meldingen !== undefined) return;
+  const van = user.uid;
+  let gevonden;
+  try { const s = await F.getDoc(F.doc(db, 'meldingen', van)); gevonden = new Set(s.exists() ? s.data().spellen : []); }
+  catch (err) { if (err.code !== 'permission-denied') throw err; console.warn('Hou me op de hoogte staat nog uit: zet firestore.rules in Firebase.'); gevonden = null; }
+  if (user?.uid === van) meldingen = gevonden;
+}
+function tekenMeld(naam) {
+  const aan = !!meldingen?.has(naam);
+  $('meldknop').hidden = !meldingen || !!window.SPELLEN[naam].speel;
+  $('meldknop').setAttribute('aria-pressed', String(aan));
+  $('meldknoptekst').textContent = aan ? 'Je krijgt bericht' : 'Hou me op de hoogte';
+  meld('meldmelding', aan && !$('meldknop').hidden ? `We mailen je op ${user.email} zodra ${window.SPELLEN[naam].titel.replace(/\?$/, '')} er is. Toch niet? Klik nog een keer.` : '');
+}
+async function toonMeld(naam) {
+  if (meldingen === undefined) { $('meldknop').hidden = true; meld('meldmelding', ''); }
+  if (window.SPELLEN[naam].speel) return tekenMeld(naam);
+  try { await haalMeldingen(); } catch (err) { console.error(err); return; }
+  if (hash() === naam && staat() === 'compleet') tekenMeld(naam);
+}
+knop('meldknop', 'meldmelding', async () => {
+  const naam = hash();
+  if (!meldingen || !SPELLEN.includes(naam)) return;
+  const nieuw = new Set(meldingen);
+  if (!nieuw.delete(naam)) nieuw.add(naam);
+  const plek = F.doc(db, 'meldingen', user.uid);
+  if (nieuw.size) await F.setDoc(plek, { email: user.email, spellen: [...nieuw], bijgewerkt: F.serverTimestamp() });
+  else await F.deleteDoc(plek);
+  meldingen = nieuw;
+  if (hash() === naam) tekenMeld(naam);
 });
 
 /* ---------- je account ---------- */
