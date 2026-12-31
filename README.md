@@ -2,13 +2,44 @@
 
 De site van Snorgames: snor je weg en speel samen.
 
-- `index.html` – de intro met de snor en de tondeuze, de zes blokken en alle accountpagina's
+- `index.html` – de intro met de snor en de tondeuze, de zes blokken, de accountpagina's en de vriendenpagina
 - `js/account.js` – inloggen, account maken, mailadres bevestigen, profiel en account verwijderen
+- `js/samen.js` – voor elk spel: wie speelt er, vrienden, records en kamers (zie hieronder)
+- `spellen/<naam>/` – de spellen zelf
 - `js/snijder.js` – het venster waarin je je profielfoto rond bijsnijdt
 - `js/libphonenumber-min.js` – kent de telefoonnummers van alle landen (libphonenumber-js, MIT-licentie)
 - `js/firebase-config.js` – koppeling met het Firebase-project `snorgames-nl` (niet geheim)
 - `firestore.rules` – de regels van de database, zoals ze in Firebase staan
 - `privacy.html` – wat we van spelers bewaren
+
+## Een spel op snorgames
+
+Dit zijn de telefoonversies, voor iedereen. De streamversies met Nabil als host staan in de repo `nabilkasmilive`. Elk spel hier werkt op dezelfde manier:
+
+- **Alleen** spelen, of **met vrienden** in een kamer: iedereen op zijn eigen telefoon, één of meer spelen en de rest kijkt mee.
+- De maker van de kamer (de baas) kiest wie er speelt en of er een **host** is. Dat is een van de vrienden, nooit Nabil. Overal staat de gebruikersnaam.
+- Aan het eind je eigen record en een ranglijst met je vrienden.
+
+`js/samen.js` regelt dat. Een spel gebruikt het zo (`spellen/wie-wil-een-millie/spel.js` is het voorbeeld):
+
+- `await begin()` geeft `{ uid, naam, foto }`. Niet ingelogd? Dan stuurt hij je naar de site en daarna vanzelf terug naar het spel.
+- `kan()` is `false` als de database nog geen vrienden en kamers toestaat. Alleen spelen werkt dan nog wel.
+- `zetRecord(spel, { score, goed, tijd })`, `mijnRecord(spel)` en `vrienden()` voor de ranglijst. Hoogste score wint, bij gelijk de snelste tijd.
+- `maakKamer(spel)` geeft een code, `kamer(code, spel)` geeft de kamer: `op(f)` (wie zitten erin, wie speelt, wie is host), `zet({...})` (alleen de baas), `zetStand` en `opStand` (het beeld van wie speelt), `actie` en `opActie` (knoppen van de host), `uitslag`, `weg`.
+- De regels van het spel draaien op de telefoon van wie speelt. Stuur het goede antwoord pas mee na de onthulling.
+- `?proef` achter het adres van een spel: spelen zonder inloggen, met nagemaakte vrienden (`proef.js`).
+
+Wat vrienden van elkaar zien (`kaarten` in de database) is alleen de gebruikersnaam, een klein fotootje en de records. Wijzig je `firestore.rules`, dan moet je ze ook zelf in Firebase plakken bij Firestore Database, Regels, en op Publiceren klikken.
+
+## Wie wil een Millie (`spellen/wie-wil-een-millie/`)
+
+- `potje.js` bevat de regels, `spel.js` de schermen en de kamer, `teken.js` tekent alles aan de hand van `S`, `config.js` de instellingen.
+- Hulplijnen: 50-50, Vraag het publiek (procenten, meestal goed), Dubbele kans en Pas. Vraag de chat en Vraag Nabil zijn er bewust niet: die horen bij de stream.
+- `drie/`: het 3D-beeld. `wereld.js` bevat het decor en elke animatie. `three.js` en `modellen.js` nooit helemaal lezen. Geen poppetje voor de speler, wel het publiek.
+- `vragen.js` maak je met `scripts/millie-vragen.mjs`. Gebruik nooit de vragen van de stream, want deze kan een handige speler terugvinden en op de stream geeft Nabil cadeaus weg.
+- Bestanden laden elkaar met `?v=`. Hoog dat overal tegelijk op bij een wijziging.
+
+## Online zetten
 
 De site staat op GitHub Pages. Elke wijziging op `main` staat een minuut later online.
 

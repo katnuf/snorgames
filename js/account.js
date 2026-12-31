@@ -5,9 +5,10 @@
    1. #account-aanmaken     account maken, er gaat een bevestigingsmail de deur uit
    2. #bevestig-je-account  wachten tot de link in de mail is aangeklikt (gaat vanzelf verder)
    3. #profiel              foto, naam, geboortedatum en telefoonnummer invullen
-   4. #account              je eigen gegevens en uitloggen */
+   4. #account              je eigen gegevens en uitloggen
+   Daarna ook: #vrienden (je vriendenlijst) en #vriend-CODE (de link die je van een vriend krijgt). */
 
-const VERSIE = '4';              // moet gelijk zijn aan <meta name="snor-versie"> in index.html
+const VERSIE = '5';              // moet gelijk zijn aan <meta name="snor-versie"> in index.html
 if (document.querySelector('meta[name="snor-versie"]')?.content !== VERSIE) {
   /* De browser heeft nog een oude pagina onthouden, maar al wel dit nieuwe bestand.
      Eén keer opnieuw ophalen lost dat op. */
@@ -24,13 +25,13 @@ const LOKAAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 /* Hier kom je uit nadat je op de link in de bevestigingsmail hebt geklikt. */
 const NA_BEVESTIGEN = LOKAAL ? location.origin + location.pathname + '#bevestigd' : 'https://snorgames.nl/#bevestigd';
 
-const KAARTEN = ['inloggen', 'account-aanmaken', 'wachtwoord-vergeten', 'bevestig-je-account', 'profiel', 'account'];
+const KAARTEN = ['inloggen', 'account-aanmaken', 'wachtwoord-vergeten', 'bevestig-je-account', 'profiel', 'account', 'vrienden'];
 /* Welke pagina's je mag zien hangt af van hoe ver je bent. De eerste in het rijtje is je startpunt. */
 const MAG = {
   uit: ['inloggen', 'account-aanmaken', 'wachtwoord-vergeten'],
   onbevestigd: ['bevestig-je-account'],
   geenprofiel: ['profiel'],
-  compleet: ['account', 'profiel']
+  compleet: ['account', 'profiel', 'vrienden']
 };
 
 let A, F, auth, db;              // Firebase-onderdelen, pas geladen als ze nodig zijn
@@ -43,6 +44,14 @@ let notitie = '';                // melding die op de inlogpagina moet verschijn
    dan ga je eerst naar inloggen en daarna alsnog naar dat spel. */
 const SPELLEN = ['wie-wil-een-millie', 'de-slimste-drerrie', 'wie-is-de-snor', 'de-snitch'];
 let naInloggen = '';
+/* Kwam je van een spel (js/samen.js stuurt je hierheen als je nog niet bent ingelogd), dan ga je daarna daar weer naartoe. */
+function terugNaarSpel() {
+  let pad = '';
+  try { pad = sessionStorage.getItem('snorNa') || ''; if (staat() === 'compleet') sessionStorage.removeItem('snorNa'); } catch (err) {}
+  if (staat() !== 'compleet' || !/^\/spellen\/[a-z0-9-]+\/(\?[\w=&-]*)?$/.test(pad)) return false;
+  location.replace(pad);
+  return true;
+}
 
 const hash = () => location.hash.slice(1);
 const ga = naam => { if (hash() !== naam) location.hash = naam; };
@@ -242,14 +251,26 @@ async function route() {
     vervangHash(thuis());
     return;
   }
+  if (terugNaarSpel()) return;
+  if (h.startsWith('vriend-')) {                  // de link van een vriend
+    if (s !== 'compleet') { naInloggen = h; notitie = 'Log in of maak een account aan. Daarna staan jullie in elkaars vriendenlijst.'; vervangHash(MAG[s][0]); return; }
+    naInloggen = '';
+    await vriendErbij(h.slice(7));
+    vervangHash('vrienden');
+    return;
+  }
   if (KAARTEN.includes(h) && !MAG[s].includes(h)) { vervangHash(MAG[s][0]); return; }
   if (SPELLEN.includes(h) && s !== 'compleet') { naInloggen = h; vervangHash(MAG[s][0]); return; }
-  if (h === 'start' || h === '') naInloggen = '';      // teruggegaan naar de site: dan hoeft het niet meer
+  if (h === 'start' || h === '') {                     // teruggegaan naar de site: dan hoeft het niet meer
+    naInloggen = '';
+    try { sessionStorage.removeItem('snorNa'); } catch (err) {}
+  }
 
   if (h === 'inloggen' && notitie) { meld('inlogmelding', notitie); notitie = ''; }
   if (h === 'bevestig-je-account') $('bevestigadres').textContent = user.email;
   if (h === 'profiel') vulProfiel();
   if (h === 'account') { vulAccount(); meld('accountmelding', ''); }
+  if (h === 'vrienden') await toonVrienden();
   if (h !== 'profiel') gevuldVoor = null;
 }
 addEventListener('hashchange', () => route().catch(console.error));
@@ -438,6 +459,54 @@ formulier('profielform', 'profielmelding', async () => {
     if (!document.body.classList.contains('klaar')) window.snorgames?.introOverslaan();   // meteen door naar de spellen
   } else ga('account');
   await route();
+});
+
+/* ---------- vrienden: dezelfde lijst als in de spellen (js/samen.js) ---------- */
+let samen = null, vriendNotitie = null;
+async function laadSamen() {
+  if (!samen) { const m = await import('./samen.js?v=1'); await m.begin(); samen = m; }
+  return samen;
+}
+async function vriendErbij(code) {
+  try { const v = await (await laadSamen()).vriendErbij(code); vriendNotitie = [`${v.naam} is nu je vriend!`, false]; }
+  catch (err) { vriendNotitie = [err.message, true]; }
+}
+let vriendenBezig = 0;
+async function toonVrienden() {
+  const beurt = ++vriendenBezig;
+  meld('vriendmelding', ...(vriendNotitie || ['']));
+  const had = vriendNotitie;
+  vriendNotitie = null;
+  const m = await laadSamen().catch(err => { console.error(err); return null; });
+  if (beurt !== vriendenBezig) return;
+  $('vriendlink').disabled = $('vriendform').querySelector('button').disabled = !m?.kan();
+  $('mijncode').textContent = m?.mijnCode() || '…';
+  if (!m?.kan()) { if (!had) meld('vriendmelding', 'Vrienden toevoegen kan nu even niet. Probeer het later opnieuw.', true); return; }
+  const lijst = await m.vrienden().catch(err => { console.error(err); return []; });
+  if (beurt !== vriendenBezig) return;
+  $('vriendenlijst').replaceChildren(...lijst.map(v => {
+    const li = document.createElement('li'), foto = document.createElement('span'), naam = document.createElement('span'), weg = document.createElement('button');
+    foto.className = 'ip-vriendfoto';
+    if (/^data:image\/jpeg;base64,/.test(v.foto || '')) { const img = document.createElement('img'); img.src = v.foto; img.alt = ''; foto.append(img); } else foto.textContent = [...v.naam][0]?.toUpperCase() || '?';
+    naam.textContent = v.naam;
+    weg.type = 'button'; weg.textContent = 'Weghalen'; weg.setAttribute('aria-label', v.naam + ' weghalen');
+    weg.addEventListener('click', async () => {
+      if (weg.textContent === 'Weghalen') { weg.textContent = 'Zeker?'; setTimeout(() => { weg.textContent = 'Weghalen'; }, 4000); return; }
+      try { await m.vriendWeg(v.uid); li.remove(); } catch (err) { meld('vriendmelding', foutTekst(err), true); }
+    });
+    li.append(foto, naam, weg);
+    return li;
+  }));
+}
+formulier('vriendform', 'vriendmelding', async f => {
+  await vriendErbij($('vriendcode').value);
+  if (!vriendNotitie[1]) f.reset();
+  await toonVrienden();
+});
+knop('vriendlink', 'vriendmelding', async () => {
+  const url = (await laadSamen()).vriendLink();
+  if (navigator.share) { try { await navigator.share({ title: 'Snorgames', text: 'Word mijn vriend op Snorgames', url }); return; } catch (err) { if (err.name === 'AbortError') return; } }
+  await navigator.clipboard.writeText(url).then(() => meld('vriendmelding', 'De link is gekopieerd. Plak hem in een appje.'), () => meld('vriendmelding', url));
 });
 
 /* ---------- je account ---------- */

@@ -13,6 +13,11 @@ service cloud.firestore {
       return request.auth.token.email_verified == true;
     }
 
+    // ingelogd en bevestigd: mag samen spelen
+    function lid() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
     function geldigProfiel() {
       let d = request.resource.data;
       return d.keys().hasOnly(['gebruikersnaam', 'voornaam', 'achternaam', 'geboortedatum', 'land', 'telefoon', 'foto', 'bijgewerkt'])
@@ -31,6 +36,90 @@ service cloud.firestore {
       allow read: if eigenaar(uid);
       allow create, update: if eigenaar(uid) && bevestigd() && geldigProfiel();
       allow delete: if eigenaar(uid);
+    }
+
+    // ---------- vrienden ----------
+    // Een kaart is wat je vrienden van je zien: gebruikersnaam, een klein fotootje en je records.
+    function paar(a, b) {
+      return a < b ? a + '_' + b : b + '_' + a;
+    }
+    function vriendVan(uid) {
+      let id = paar(request.auth.uid, uid);
+      return exists(/databases/$(database)/documents/vrienden/$(id));
+    }
+
+    match /kaarten/{uid} {
+      allow get: if eigenaar(uid)
+        || (lid() && vriendVan(uid));
+      allow create, update: if eigenaar(uid) && lid()
+        && request.resource.data.keys().hasOnly(['naam', 'foto', 'code', 'records', 'bijgewerkt'])
+        && request.resource.data.naam is string && request.resource.data.naam.size() >= 1 && request.resource.data.naam.size() <= 30
+        && request.resource.data.foto is string && request.resource.data.foto.size() <= 15000
+        && request.resource.data.code is string && request.resource.data.code.size() == 7
+        && request.resource.data.records is map && request.resource.data.records.size() <= 40
+        && request.resource.data.bijgewerkt == request.time;
+      allow delete: if eigenaar(uid);
+    }
+
+    // Je vriendcode. Wie hem heeft gekregen, kan hem opzoeken. Door de hele lijst bladeren kan niet.
+    match /codes/{code} {
+      allow get: if lid();
+      allow create: if lid() && code.matches('^[A-Z]{7}$')
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid;
+      allow delete: if lid() && resource.data.uid == request.auth.uid;
+    }
+
+    // Een vriendschap kan alleen iemand maken die de code van de ander heeft.
+    match /vrienden/{id} {
+      allow read: if lid() && request.auth.uid in resource.data.leden;
+      allow create: if lid()
+        && request.resource.data.keys().hasOnly(['leden', 'code'])
+        && request.resource.data.leden is list && request.resource.data.leden.size() == 2
+        && request.auth.uid in request.resource.data.leden
+        && request.resource.data.leden[0] < request.resource.data.leden[1]
+        && id == request.resource.data.leden[0] + '_' + request.resource.data.leden[1]
+        && get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.uid in request.resource.data.leden
+        && get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.uid != request.auth.uid;
+      allow delete: if lid() && request.auth.uid in resource.data.leden;
+    }
+
+    // ---------- kamers ----------
+    // Wie de code heeft, mag erin. Wie de kamer maakte, is de baas en kiest wie er speelt en wie de host is.
+    match /kamers/{code} {
+      function nieuw() { return request.resource.data; }
+      function anders() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+      allow get: if lid();
+      allow create: if lid() && code.matches('^[A-Z]{5}$')
+        && nieuw().baas == request.auth.uid
+        && nieuw().spel is string && nieuw().spel.size() <= 30
+        && nieuw().leden.keys().hasOnly([request.auth.uid]);
+      allow update: if lid() && nieuw().baas == resource.data.baas && nieuw().leden.size() <= 12 && (
+        // de baas regelt alles, behalve wie hij zelf is
+        request.auth.uid == resource.data.baas
+        // een ander komt erbij of gaat weg: alleen zijn eigen plek
+        || (anders().hasOnly(['leden'])
+          && nieuw().leden.diff(resource.data.leden).affectedKeys().hasOnly([request.auth.uid])
+          && (!(request.auth.uid in nieuw().leden)
+            || (nieuw().leden[request.auth.uid].naam.size() <= 30 && nieuw().leden[request.auth.uid].foto.size() <= 15000)))
+        // wie speelt, zet zijn eigen uitslag erbij
+        || (request.auth.uid == resource.data.speler && anders().hasOnly(['uitslag'])
+          && nieuw().uitslag.diff(resource.data.uitslag).affectedKeys().hasOnly([request.auth.uid]))
+      );
+      allow delete: if lid() && resource.data.baas == request.auth.uid;
+
+      // stand: het beeld dat de speler rondstuurt. actie: een knop van de host.
+      match /live/{wat} {
+        function zaal() { return get(/databases/$(database)/documents/kamers/$(code)).data; }
+        allow get: if lid();
+        allow create, update: if lid()
+          && request.resource.data.keys().hasOnly(['van', 'potje', 'nr', 'd'])
+          && request.resource.data.van == request.auth.uid
+          && request.resource.data.d is string && request.resource.data.d.size() <= 8000
+          && ((wat == 'stand' && request.auth.uid == zaal().speler)
+            || (wat == 'actie' && request.auth.uid == zaal().host));
+      }
     }
 
     match /{document=**} {

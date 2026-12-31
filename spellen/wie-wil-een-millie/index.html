@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1c0a4a">
+<title>Wie wil een Millie? – Snorgames</title>
+<meta name="description" content="11 vragen, van 1.000 tot een millie snorren. Speel alleen of met je vrienden.">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="millie.css?v=1">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<path id="half" d="M0 6 C14 22 50 24 72 8 C84 -1 92 -9 92 -18 C92 -27 83 -30 78 -23 C85 -24 88 -15 81 -8 C70 2 52 -15 30 -15 C15 -15 6 -9 0 -3 Z"/>
+<g id="stache"><use href="#half"/><use href="#half" transform="scale(-1,1)"/></g></defs></svg>
+
+<main class="stage" id="stage">
+  <canvas id="drie" aria-hidden="true"></canvas>
+  <div id="koppen"></div>
+  <div id="plek3d" aria-hidden="true"></div>
+  <div id="hulp" hidden></div>
+  <ol id="ladder"></ol>
+  <div id="vraagL"><div class="vraag"><i class="lampen"></i><span id="vraag" aria-live="polite"></span><b id="tijd" role="timer"></b></div><em id="kansen" hidden></em></div>
+  <div id="opts"></div>
+  <div id="acties"><div id="lifes"></div><div id="keuze" hidden></div></div>
+  <div id="show" role="status" hidden></div>
+  <button type="button" class="rond" id="menuK" aria-label="Menu" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
+
+  <section class="scherm" id="s-laden"><img class="logo" src="logo.webp" alt="Wie wil een Millie?" width="900" height="690"><p class="zinnetje" id="ladenT" role="status">De studio gaat open…</p></section>
+
+  <section class="scherm" id="s-start" hidden>
+    <div class="boven"><div class="ikke" id="ikke"></div><a class="rond" href="../../#start" aria-label="Terug naar Snorgames"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></a></div>
+    <img class="logo" src="logo.webp" alt="Wie wil een Millie?" width="900" height="690">
+    <div class="lucht"></div>
+    <p class="zinnetje" id="record" hidden></p>
+    <button type="button" class="knop" id="kVerder" hidden>Verder met je potje</button>
+    <button type="button" class="knop" id="kAlleen">Alleen spelen</button>
+    <button type="button" class="knop licht" id="kSamen">Met vrienden</button>
+    <div class="duo"><button type="button" class="knop paars" id="kLijst">Ranglijst</button><button type="button" class="knop paars" id="kUitleg">Uitleg</button></div>
+  </section>
+
+  <section class="scherm vol" id="s-samen" hidden>
+    <div class="boven"><h1>Met vrienden</h1><button type="button" class="rond" data-terug aria-label="Terug"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button></div>
+    <div class="kaart"><p>Eén van jullie speelt, de rest kijkt mee op zijn eigen telefoon. Je kunt ook een vriend de host laten zijn.</p><button type="button" class="knop" id="kMaak">Maak een kamer</button></div>
+    <form class="kaart" id="fCode"><label for="codeV">Heeft een vriend al een kamer?</label><input type="text" id="codeV" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Kamercode"><button class="knop paars">Doe mee</button></form>
+    <p class="fout" id="foutS" role="alert" hidden></p>
+  </section>
+
+  <section class="scherm vol" id="s-kamer" hidden>
+    <div class="boven"><h1>Jullie kamer</h1><button type="button" class="rond" id="kUit" aria-label="Kamer verlaten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button></div>
+    <div class="kaart code"><small>Kamercode</small><b id="codeT"></b><button type="button" class="knop" id="kDeel">Stuur de link</button></div>
+    <div class="kaart lijstje"><p id="rolT"></p><ul id="leden"></ul></div>
+    <div class="onder"><p class="zinnetje" id="kamerT" role="status"></p><button type="button" class="knop" id="kGo" hidden></button></div>
+  </section>
+
+  <section class="scherm vol" id="s-uitleg" hidden>
+    <div class="boven"><h1>Zo werkt het</h1><button type="button" class="rond" data-terug aria-label="Terug"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button></div>
+    <div class="kaart regels" id="regels"></div>
+  </section>
+
+  <section class="scherm vol" id="s-lijst" hidden>
+    <div class="boven"><h1>Ranglijst</h1><button type="button" class="rond" data-terug aria-label="Terug"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button></div>
+    <div class="kaart"><p id="lijstT">Jij en je vrienden, met jullie beste potje.</p><ol class="rang" id="rang"></ol></div>
+    <div class="kaart" id="vriendV"><h2>Vrienden erbij</h2><p>Stuur je link. Wie erop klikt, staat meteen in je lijst.</p><button type="button" class="knop" id="kVriend">Stuur je link</button><form id="fVriend"><input type="text" id="vriendC" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Vriendcode" placeholder="Of typ een vriendcode"><button class="knop paars">Voeg toe</button></form><p class="tip">Jouw code: <b id="mijnC"></b></p></div>
+  </section>
+
+  <section class="scherm vol" id="s-einde" hidden>
+    <div class="boven"><h1 id="eindT"></h1></div>
+    <div class="kaart uitslag"><b id="eindB"></b><p id="eindZ"></p></div>
+    <div class="kaart"><h2 id="eindL"></h2><ol class="rang" id="eindR"></ol></div>
+    <div class="onder"><p class="zinnetje" id="eindK" hidden></p><button type="button" class="knop" id="kNog"></button><div class="duo" id="eindD"><button type="button" class="knop paars" id="kEindA">Vrienden erbij</button><button type="button" class="knop licht" id="kEindB">Klaar</button></div></div>
+  </section>
+
+  <dialog id="menu"><h2>Menu</h2><button type="button" class="knop licht" id="mGeluid"></button><button type="button" class="knop paars" id="mUitleg">Uitleg</button><button type="button" class="knop rood" id="mStop"></button><button type="button" class="knop" id="mDicht">Verder spelen</button></dialog>
+</main>
+<p id="draai">Draai je telefoon rechtop</p>
+<script type="module">
+import('./spel.js?v=1').then(m => m.default()).catch(e => { console.error(e); document.getElementById('ladenT').textContent = 'Het spel kon niet laden. Check je internet en ververs de pagina.'; });
+</script>
+</body>
+</html>

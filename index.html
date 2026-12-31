@@ -6,7 +6,7 @@
 <title>Snorgames</title>
 <meta name="description" content="Snor je weg en speel samen. Multiplayer spelletjes op snorgames.nl.">
 <meta name="theme-color" content="#0B0B0D">
-<meta name="snor-versie" content="4">
+<meta name="snor-versie" content="5">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Inter:wght@400;500;600&display=swap">
 <style>
@@ -175,6 +175,10 @@ body.inlog-open #inlogknop{display:none}
 .ip-spel>img[hidden]{display:none}
 .ip-spel .ip-sub{margin:-6px 0 0}
 .ip-spel .ip-knop{align-self:stretch}
+.ip-codeveld{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}.ip-codeveld .ip-knop{margin:0;padding:0 20px}.ip-codeveld input{text-transform:uppercase}.ip-codeveld input::placeholder{text-transform:none}
+.ip-vrienden{list-style:none;margin:0;padding:0;display:grid;gap:10px}.ip-vrienden:empty{display:none}.ip-vrienden li{display:flex;align-items:center;gap:14px;padding:10px 6px 10px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);font-weight:600}.ip-vrienden li>span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ip-vriendfoto{flex:none;width:40px;height:40px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:rgba(255,209,46,.16);color:var(--yel);font-weight:700}.ip-vriendfoto img{width:100%;height:100%;object-fit:cover}.ip-vrienden button{min-height:44px;padding:0 10px;border:none;background:none;color:var(--mut);font-size:14px;font-weight:500}
+.ip-straks[hidden],.ip-knop[hidden]{display:none}
 .ip-straks{margin:4px 0 0;padding:8px 16px;border-radius:999px;background:rgba(255,209,46,.12);color:var(--yel);font-size:12px;font-weight:600;letter-spacing:.18em;text-transform:uppercase}
 /* weggaan van een pagina gaat net zo rustig als binnenkomen */
 #inlogpagina.sluit{animation:ip-uit .34s ease both;pointer-events:none}
@@ -345,15 +349,29 @@ body.account-laden #laadkaart{display:flex}
         </div>
         <div class="ip-wie"><b id="accountnaam"></b><span id="accountgebruiker"></span><span id="accountmail"></span></div>
       </div>
-      <a class="ip-knop ip-knop-link" href="#profiel">Profiel aanpassen</a>
+      <a class="ip-knop ip-knop-link" href="#vrienden">Vrienden</a>
+      <a class="ip-knop ip-knop-licht ip-knop-link" href="#profiel">Profiel aanpassen</a>
       <button type="button" class="ip-knop ip-knop-licht" id="uitloggen">Uitloggen</button>
       <p class="ip-melding" id="accountmelding" role="status"></p>
+    </section>
+    <section class="ip-kaart" id="vriendenkaart" hidden>
+      <h1>Vrienden</h1>
+      <p class="ip-sub">Stuur je link naar een vriend. Klikt hij erop, dan staan jullie bij elkaar in de ranglijst van elk spel.</p>
+      <button type="button" class="ip-knop" id="vriendlink">Stuur je link</button>
+      <form class="ip-veld" id="vriendform">
+        <label for="vriendcode">Of vul de code van een vriend in</label>
+        <span class="ip-codeveld"><input type="text" id="vriendcode" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="7 letters" required><button type="submit" class="ip-knop ip-knop-licht">Voeg toe</button></span>
+      </form>
+      <p class="ip-melding" id="vriendmelding" role="status"></p>
+      <ul class="ip-vrienden" id="vriendenlijst"></ul>
+      <p class="ip-wissel">Jouw code: <b id="mijncode"></b></p>
     </section>
     <section class="ip-kaart ip-spel" id="spelkaart" hidden>
       <img id="spellogo" alt="" hidden>
       <h1 id="speltitel"></h1>
       <p class="ip-sub" id="spelkort"></p>
-      <p class="ip-straks">Binnenkort speelbaar</p>
+      <p class="ip-straks" id="spelstraks">Binnenkort speelbaar</p>
+      <a class="ip-knop ip-knop-link" id="spelknop" hidden>Spelen</a>
       <a class="ip-knop ip-knop-licht ip-knop-link" href="#start">Terug naar alle spellen</a>
     </section>
     <section class="ip-kaart" id="laadkaart" hidden>
@@ -797,14 +815,14 @@ const inlogpagina = $('inlogpagina'), inlogform = $('inlogform'), regform = $('r
 let inlogOpen = false;
 // De spellen in de vakjes. Elk spel heeft een eigen pagina; js/account.js stuurt je eerst naar inloggen als dat nog moet.
 const SPELLEN = {
-  'wie-wil-een-millie': { titel: 'Wie wil een Millie?', kort: '11 vragen, van 1.000 tot een millie snorren.', logo: 'img/millie.webp' },
+  'wie-wil-een-millie': { titel: 'Wie wil een Millie?', kort: '11 vragen, van 1.000 tot een millie snorren. Speel alleen of met je vrienden.', logo: 'img/millie.webp', speel: 'spellen/wie-wil-een-millie/' },
   'de-slimste-drerrie': { titel: 'De Slimste Drerrie', kort: '3 spelers, 3 rondes en één winnaar.', logo: 'img/drerrie.webp' },
   'wie-is-de-snor': { titel: 'Wie is de Snor?', kort: '5 tot 10 spelers, en één saboteert stiekem de pot.', logo: 'img/wie-is-de-snor.webp' },
   'de-snitch': { titel: 'De Snitch', kort: '', logo: '' }
 };
 const kaarten = {
   'inloggen': inlogform, 'account-aanmaken': regform, 'wachtwoord-vergeten': $('vergetenform'),
-  'bevestig-je-account': $('bevestigkaart'), 'profiel': $('profielform'), 'account': $('accountkaart'),
+  'bevestig-je-account': $('bevestigkaart'), 'profiel': $('profielform'), 'account': $('accountkaart'), 'vrienden': $('vriendenkaart'),
   'bevestigd': $('laadkaart')      // hier komt de link uit de bevestigingsmail op uit; js/account.js stuurt je daarna door
 };
 for (const naam in SPELLEN) kaarten[naam] = $('spelkaart');
@@ -812,13 +830,17 @@ function vulSpel(spel) {
   $('speltitel').textContent = spel.titel;
   $('spelkort').textContent = spel.kort;
   $('spelkort').hidden = !spel.kort;
+  $('spelstraks').hidden = !!spel.speel;
+  $('spelknop').hidden = !spel.speel;
+  if (spel.speel) $('spelknop').href = spel.speel;
   const logo = $('spellogo');
   logo.hidden = !spel.logo;
   if (spel.logo) logo.src = spel.logo; else logo.removeAttribute('src');
 }
 let sluitKlok = 0;
 function toonWeergave() {
-  const naam = location.hash.replace('#', ''), kaart = kaarten[naam], open = !!kaart, was = inlogOpen;
+  const naam = location.hash.replace('#', ''), kaart = /^vriend-/.test(naam) ? $('laadkaart') : kaarten[naam],   // een vriendlink: js/account.js handelt hem af
+     open = !!kaart, was = inlogOpen;
   const verberg = () => { for (const k of new Set(Object.values(kaarten))) k.hidden = k !== kaart; };
   clearTimeout(sluitKlok);
   inlogpagina.classList.remove('sluit');
@@ -831,7 +853,7 @@ function toonWeergave() {
     inlogpagina.hidden = false;
     verberg();
     inlogpagina.scrollTop = 0;
-    kaart.querySelector('input:not([type=file]),a.ip-knop,button')?.focus();
+    kaart.querySelector('input:not([type=file]),a.ip-knop:not([hidden]),button')?.focus();
   } else if (was && !KALM.matches) {
     inlogpagina.classList.add('sluit');          // eerst rustig vervagen, dan pas echt weg
     sluitKlok = setTimeout(() => { inlogpagina.hidden = true; inlogpagina.classList.remove('sluit'); verberg(); }, 340);
@@ -875,6 +897,6 @@ geluidKlaarzetten();
 toonWeergave();
 }
 </script>
-<script type="module" src="js/account.js?v=4"></script>
+<script type="module" src="js/account.js?v=5"></script>
 </body>
 </html>
