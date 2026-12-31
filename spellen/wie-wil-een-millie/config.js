@@ -2,7 +2,7 @@
 export const MILLIE = {
   spel: 'millie',              // zo heet dit spel in de database (records en kamers)
   ladder: [1000, 2000, 4000, 8000, 16000, 32000, 64000, 125000, 250000, 500000, 1000000],   // één vraag per bedrag
-  safe: [3, 7],                // veilige punten: na deze vragen zak je niet meer onder dat bedrag
+  // Geen veilige bedragen: fout of te laat is alles kwijt. Je houdt je snorren alleen als je op tijd stopt.
   seconds: 45,                 // bedenktijd per vraag
   extraSeconds: 30,            // extra tijd die een host kan geven
   publiekSeconds: 4,           // zo lang stemt het publiek

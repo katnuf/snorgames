@@ -15,10 +15,6 @@ const ICO = {
 };
 export const LIFES = [['ff', '50-50', '50-50'], ['publiek', 'Vraag het publiek', 'Publiek'], ['dubbel', 'Dubbele kans', 'Dubbele kans'], ['pas', 'Pas!', 'Pas']];
 
-// Wat je houdt als je fout zit, en als je stopt.
-export const vast = right => { let v = 0; for (const s of M.safe) if (right >= s) v = M.ladder[s - 1]; return v; };
-export const verdiend = right => right ? M.ladder[right - 1] : 0;
-
 /* een rond fotootje, of de eerste letter van de naam */
 export function gezicht(p, klas = '') { const e = maak('span', 'gez ' + klas); if (p?.foto && /^data:image\/(jpeg|png|webp);base64,/.test(p.foto)) { const i = maak('img'); i.src = p.foto; i.alt = ''; e.append(i); } else { e.textContent = [...(p?.naam || '?').trim()][0]?.toUpperCase() || '?'; let h = 0; for (const c of p?.naam || '') h = (h * 31 + c.codePointAt(0)) >>> 0; e.style.setProperty('--k', ['#ff7d1a', '#2f8fff', '#ff5fa2', '#12b3a8', '#8a4bf0'][h % 5]); } return e; }
 
@@ -26,7 +22,9 @@ export function gezicht(p, klas = '') { const e = maak('span', 'gez ' + klas); i
 let tikT, koppenNu = ''; const zin = t => { const z = maak('span', 'zin'); z.append(maak('b', '', t)); return z; };
 export function teken(S, rol, extra = {}) {
   const q = S.q, speler = rol === 'speler', mijn = speler && S.phase === 'q' && !S.busy;
-  $('ladder').innerHTML = M.ladder.map((p, i) => `<li class="${i < S.right ? 'ok' : ''}${i === S.level && S.naam && S.phase !== 'end' ? S.phase === 'reveal' ? ' net' : ' now' : ''}${M.safe.includes(i + 1) ? ' safe' : ''}"><b>${nl(p)}</b></li>`).join('');
+  // De voortgang zit in de rand van de vraag: elf lampen, en een bordje met het bedrag waar je voor speelt
+  const eind = S.phase === 'end', lamp = M.ladder.map((p, i) => i < (eind && S.how !== 'stop' && S.how !== 'win' ? 0 : S.right) ? 'aan' : i === S.level && S.naam && !eind && S.phase !== 'reveal' ? 'nu' : '').join(); if ($('ladder').dataset.k !== lamp) { $('ladder').dataset.k = lamp; $('ladder').replaceChildren(...lamp.split(',').map(k => maak('li', k))); }
+  $('bedrag').hidden = eind || !S.naam; $('bedrag').innerHTML = `${nl(M.ladder[S.level])} ${SNOR}`;
   $('ladder').setAttribute('aria-label', S.phase === 'end' ? 'Afgelopen' : `Vraag ${S.level + 1} van ${N}, voor ${nl(M.ladder[S.level])} snorren`);
   koppen(S, extra);
 
@@ -80,12 +78,12 @@ function koppen(S, x) {
 
 /* ---------- de 3D-studio (map drie). Zonder 3D-kaart blijft de foto van de studio staan ---------- */
 let W3 = null, w3Oud = null, w3Wacht = null, w3Film = 0;
-const wStand = S => ({ fase: S.phase, naam: S.naam || '', right: S.phase === 'end' && (S.how === 'fout' || S.how === 'tijd') ? S.right >= 7 ? 7 : S.right >= 3 ? 3 : 0 : S.right, sel: S.sel, riser: !!S.riser, how: S.how, bijna: false });
+const wStand = S => ({ fase: S.phase, naam: S.naam || '', right: S.phase === 'end' && (S.how === 'fout' || S.how === 'tijd') ? 0 : S.right, sel: S.sel, riser: !!S.riser, how: S.how, bijna: false });
 /* wat verandert er? Daar hoort een animatie bij */
 function moment(S, p) {
   if (S.show) return p?.show === S.show.k + S.nr ? null : [S.show.k, Math.max(0, M.showSeconds - S.show.left / 1000)];
   if (p?.show && !S.show) return ['stop'];
-  if (S.flits) return p?.flits === S.flits ? null : p ? [S.flits, 0] : null;
+  if (S.flits) return p?.flits === S.flits ? null : p ? [S.flits, 0, { weg: S.halve }] : null;
   if (S.mis && !p?.mis) return ['mis', 0];
   if (!p || p.phase === S.phase && p.nr === S.nr) return null;
   if (S.phase === 'reveal') return ['goed', 0];
@@ -125,7 +123,7 @@ let bezig3d = false; export async function start3d() {
 }
 export const drie = () => W3;
 /* goed: het bedrag springt uit de toren */
-function pop(S) { const el = $('show'); clearTimeout(pop.t); el.hidden = false; el.className = 'sgoed'; el.innerHTML = `<p class="kreet">${nl(M.ladder[S.right - 1])}</p>${M.safe.includes(S.right) ? '<p class="sub">Dit is van jou!</p>' : ''}`; pop.t = setTimeout(() => { if (el.className === 'sgoed') { el.hidden = true; el.innerHTML = ''; } }, 2600); }
+function pop(S) { const el = $('show'); clearTimeout(pop.t); el.hidden = false; el.className = 'sgoed'; el.innerHTML = `<p class="kreet">${nl(M.ladder[S.right - 1])}</p>`; pop.t = setTimeout(() => { if (el.className === 'sgoed') { el.hidden = true; el.innerHTML = ''; } }, 2600); }
 
 // De titels over de film heen. De tijden staan in millie.css en lopen gelijk met drie/wereld.js en met het geluid
 let showNu = '';

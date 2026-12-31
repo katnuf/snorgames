@@ -1,7 +1,7 @@
 // DE REGELS van één potje, zonder beeld. Draait op de telefoon van wie speelt. wijzig(S) krijgt steeds het beeld; het goede antwoord zit daar pas in na de onthulling.
 import { MILLIE as M } from './config.js?v=1';
 import { vragen } from './vragen.js?v=1';
-const N = M.ladder.length, vast = r => { let v = 0; for (const s of M.safe) if (r >= s) v = M.ladder[s - 1]; return v; }, verdiend = r => r ? M.ladder[r - 1] : 0;
+const N = M.ladder.length, verdiend = r => r ? M.ladder[r - 1] : 0;
 const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; }, schud = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1);[a[i], a[j]] = [a[j], a[i]]; } return a; };
 /* welke vragen je al hebt gehad, als korte codes op je eigen telefoon */
 const code = t => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.codePointAt(0), 16777619); return (h >>> 0).toString(36); };
@@ -22,7 +22,7 @@ export function maakPotje({ naam, metHost = false, wijzig, klaar, oud = null }) 
   let G = oud, dood = false; const wachten = new Set();
   const na = (s, f) => { const t = setTimeout(() => { wachten.delete(t); if (!dood) f(); }, s * 1000); wachten.add(t); return t; };
   const bezig = () => !!(G.vote?.open || G.flits || G.riser || G.show || G.mis || G.op);
-  const beeld = () => ({ naam: G.naam, phase: G.phase, level: G.level, right: G.right, nr: G.nr, sel: G.sel, lives: G.lives, flits: G.flits || undefined, riser: G.riser || undefined, mis: G.mis || undefined, dubbel: G.dubbel || undefined, tweede: G.tweede || undefined, op: G.op || undefined, pauze: G.pauze || undefined, how: G.how, score: G.score, tijd: G.phase === 'end' ? G.tijd : undefined, busy: bezig(),
+  const beeld = () => ({ naam: G.naam, phase: G.phase, level: G.level, right: G.right, nr: G.nr, sel: G.sel, lives: G.lives, flits: G.flits || undefined, halve: G.flits === 'ff' ? G.halve : undefined, riser: G.riser || undefined, mis: G.mis || undefined, dubbel: G.dubbel || undefined, tweede: G.tweede || undefined, op: G.op || undefined, pauze: G.pauze || undefined, how: G.how, score: G.score, tijd: G.phase === 'end' ? G.tijd : undefined, busy: bezig(),
     show: G.show ? { k: G.show.k, left: Math.max(0, G.show.end - Date.now()) } : undefined, timer: G.q ? { left: G.tEnd ? Math.max(0, G.tEnd - Date.now()) : G.tLeft, run: !!G.tEnd } : null,
     q: G.q && { text: G.q.text, opts: G.q.opts }, good: G.phase === 'reveal' || G.phase === 'end' ? G.q?.good : undefined, vote: G.vote && { open: G.vote.open, n: G.vote.n, left: Math.max(0, G.vote.end - Date.now()) } });
   /* de klok staat stil tijdens animaties. Met een host ook zodra er een antwoord gekozen is, want dan is de host aan zet */
@@ -49,13 +49,13 @@ export function maakPotje({ naam, metHost = false, wijzig, klaar, oud = null }) 
   }
   function hulp(k) {
     if (G.phase !== 'q' || bezig() || G.sel != null || !G.lives[k]) return; if (k === 'ff' && G.dubbel || k === 'dubbel' && G.q.opts.includes(null)) return;   /* samen zou je het antwoord altijd goed hebben */
-    G.lives[k] = false; G.flits = k; bij(); na(M.flitsSeconds, () => {
-      G.flits = null; if (k === 'pas') trek(true); if (k === 'dubbel') G.dubbel = true; if (k === 'ff') { const f = schud([0, 1, 2, 3].filter(i => i !== G.q.good)); G.q.opts[f[0]] = G.q.opts[f[1]] = null; if (G.vote) G.vote = null; }
+    if (k === 'ff') G.halve = schud([0, 1, 2, 3].filter(i => i !== G.q.good)).slice(0, 2).sort(); G.lives[k] = false; G.flits = k; bij(); na(M.flitsSeconds, () => {
+      G.flits = null; if (k === 'pas') trek(true); if (k === 'dubbel') G.dubbel = true; if (k === 'ff') { for (const i of G.halve) G.q.opts[i] = null; if (G.vote) G.vote = null; }
       if (k === 'publiek') { const v = G.vote = { open: true, n: publiek(G.q, G.level), end: Date.now() + M.publiekSeconds * 1000 }; na(M.publiekSeconds, () => { if (G.vote === v) { v.open = false; bij(); } }); } bij();
     });
   }
   function door() { if (G.phase !== 'reveal') return; G.level++; trek(); G.level === N - 1 ? toon('laatste') : bij(); }
-  function einde(how) { G.flits = G.show = null; G.op = G.riser = false; G.tEnd = null; G.how = how; G.score = how === 'fout' || how === 'tijd' ? vast(G.right) : verdiend(G.right); if (how === 'win') G.level = N - 1; G.phase = 'end'; bij(); klaar?.({ score: G.score, goed: G.right, tijd: Math.round(G.tijd / 100) / 10, how }); }
+  function einde(how) { G.flits = G.show = null; G.op = G.riser = false; G.tEnd = null; G.how = how; G.score = how === 'fout' || how === 'tijd' ? 0 : verdiend(G.right); if (how === 'win') G.level = N - 1; G.phase = 'end'; bij(); klaar?.({ score: G.score, goed: G.right, tijd: Math.round(G.tijd / 100) / 10, how }); }
   const stop = () => { if (G.right && (G.phase === 'reveal' || G.phase === 'q' && !bezig() && G.sel == null)) einde('stop'); };
   /* verder na het verversen van de pagina */
   function verder() { const f = G.flits; Object.assign(G, { show: null, flits: null, riser: false, mis: false, tEnd: null }); if (G.vote) G.vote.open = false; if (f) G.lives[f] = true; bij(); }
