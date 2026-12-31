@@ -25,6 +25,7 @@ De site van Snorgames: snor je weg en speel samen.
 - De beheerder ziet bij Je account de knop Admin. Die gaat naar `snorgames.nl/admin/`.
 - Wie beheerder is, staat op twee plekken met het nummer van het account (de UID, zie Firebase bij Authentication): in `firestore.rules` bij `beheerder()` en in `js/account.js` bij `BEHEERDERS`. De regels zijn het slot, het andere is alleen de knop.
 - De lijst komt uit `spelers`. Daar staan mensen die hun profiel hebben ingevuld. Wie alleen een account maakte, staat alleen in Firebase bij Authentication.
+- Gebruikersnamen zijn altijd in kleine letters. De site maakt ze klein en `firestore.rules` weigert hoofdletters.
 - Het e-mailadres hoort bij het inloggen en is op de adminpagina niet te wijzigen.
 - De tekst van een speler gaat altijd met `textContent` op de pagina, nooit met `innerHTML`.
 

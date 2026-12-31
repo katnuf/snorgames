@@ -105,7 +105,7 @@ $('venster').addEventListener('close', () => { open = null; });
 
 function lees() {
   const n = {};
-  for (const v of VELDEN) { n[v] = $('v-' + v).value.trim(); if (!n[v]) throw nl('Vul de gebruikersnaam, voornaam en achternaam in.'); }
+  for (const v of VELDEN) { n[v] = $('v-' + v).value.trim(); if (v === 'gebruikersnaam') n[v] = n[v].toLowerCase(); if (!n[v]) throw nl('Vul de gebruikersnaam, voornaam en achternaam in.'); }
   const j = $('v-jaar').value, m = $('v-maand').value, d = $('v-dag').value, datum = new Date(Date.UTC(j, m - 1, d));
   if (!j || !m || !d || datum.getUTCMonth() !== m - 1 || datum > new Date()) throw nl('Die geboortedatum klopt niet.');
   n.geboortedatum = `${j}-${m}-${d}`;

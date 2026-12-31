@@ -8,7 +8,7 @@
    4. #account              je eigen gegevens en uitloggen
    Daarna ook: #vrienden (je vriendenlijst) en #vriend-CODE (de link die je van een vriend krijgt). */
 
-const VERSIE = '7';              // moet gelijk zijn aan <meta name="snor-versie"> in index.html
+const VERSIE = '8';              // moet gelijk zijn aan <meta name="snor-versie"> in index.html
 if (document.querySelector('meta[name="snor-versie"]')?.content !== VERSIE) {
   /* De browser heeft nog een oude pagina onthouden, maar al wel dit nieuwe bestand.
      Eén keer opnieuw ophalen lost dat op. */
@@ -296,9 +296,11 @@ async function laadProfiel() {
   }
   const snap = await F.getDoc(F.doc(db, 'spelers', user.uid));
   profiel = snap.exists() ? snap.data() : null;
-  /* Je e-mailadres en de dag van je account horen ook bij je profiel, voor de lijst van de beheerder. Ontbreken ze nog of is je adres veranderd, dan vullen we ze stil aan. */
-  if (profiel && (profiel.email !== user.email || !profiel.sinds)) {
-    const erbij = accountGegevens();
+  /* Je e-mailadres en de dag van je account horen ook bij je profiel, voor de lijst van de beheerder. Ontbreken ze nog of is je adres veranderd, dan vullen we ze stil aan.
+     Ook een oude gebruikersnaam met hoofdletters wordt zo netjes. */
+  const kleineNaam = profiel?.gebruikersnaam.toLowerCase();
+  if (profiel && (profiel.email !== user.email || !profiel.sinds || profiel.gebruikersnaam !== kleineNaam)) {
+    const erbij = { ...accountGegevens(), gebruikersnaam: kleineNaam };
     F.updateDoc(F.doc(db, 'spelers', user.uid), { ...erbij, bijgewerkt: F.serverTimestamp() }).catch(err => console.warn('Profiel aanvullen:', err.code || err.message));
     Object.assign(profiel, erbij);
   }
@@ -381,7 +383,7 @@ formulier('inlogform', 'inlogmelding', async f => {
 
 /* ---------- account aanmaken ---------- */
 formulier('registreerform', 'regmelding', async f => {
-  const naam = $('naam').value.trim();
+  const naam = $('naam').value.trim().toLowerCase();        // gebruikersnamen zijn altijd in kleine letters
   if (naam.length < 2) throw nl('Kies een gebruikersnaam van minstens 2 tekens.');
   if ($('wachtwoord2').value.length < 8) throw nl('Kies een wachtwoord van minstens 8 tekens.');
   const cred = await A.createUserWithEmailAndPassword(auth, $('email2').value.trim(), $('wachtwoord2').value);
@@ -452,7 +454,7 @@ formulier('profielform', 'profielmelding', async () => {
   const land = nummer.country || $('land').value, telefoon = nummer.number;      // bijvoorbeeld NL en +31612345678
 
   const gegevens = {
-    gebruikersnaam: (profiel?.gebruikersnaam || user.displayName || voornaam).slice(0, 30),
+    gebruikersnaam: (profiel?.gebruikersnaam || user.displayName || voornaam).toLowerCase().slice(0, 30),
     voornaam, achternaam, geboortedatum, land, telefoon, ...accountGegevens(),
     bijgewerkt: F.serverTimestamp()
   };

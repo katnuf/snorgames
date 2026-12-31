@@ -6,7 +6,7 @@
 <title>Snorgames</title>
 <meta name="description" content="Snor je weg en speel samen. Multiplayer spelletjes op snorgames.nl.">
 <meta name="theme-color" content="#0B0B0D">
-<meta name="snor-versie" content="7">
+<meta name="snor-versie" content="8">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Inter:wght@400;500;600&display=swap">
 <style>
@@ -295,7 +295,7 @@ body.account-laden #laadkaart{display:flex}
       <h1>Maak een account aan</h1>
       <p class="ip-sub">Een paar gegevens en je kunt meespelen.</p>
       <label class="ip-veld">Gebruikersnaam
-        <input type="text" id="naam" autocomplete="nickname" maxlength="30" required>
+        <input type="text" id="naam" autocomplete="nickname" autocapitalize="none" spellcheck="false" maxlength="30" style="text-transform:lowercase" required>
       </label>
       <label class="ip-veld">E-mailadres
         <input type="email" id="email2" autocomplete="email" required>
@@ -923,6 +923,6 @@ geluidKlaarzetten();
 toonWeergave();
 }
 </script>
-<script type="module" src="js/account.js?v=7"></script>
+<script type="module" src="js/account.js?v=8"></script>
 </body>
 </html>
