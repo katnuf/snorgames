@@ -29,12 +29,17 @@ export function maakPotje({ naam, metHost = false, wijzig, klaar, oud = null }) 
   function klok() { const loop = G.phase === 'q' && !bezig() && !G.pauze && !(metHost && G.sel != null); if (loop && !G.tEnd) G.tEnd = Date.now() + G.tLeft; if (!loop && G.tEnd) { G.tLeft = Math.max(0, G.tEnd - Date.now()); G.tEnd = null; } }
   function bij() { if (dood) return; klok(); wijzig(beeld(), G); }
   const tik = setInterval(() => { if (!G?.tEnd || Date.now() < G.tEnd) return; G.tLeft = 0; G.tEnd = null; if (metHost) { G.op = true; return bij(); } G.sel != null ? onthul(true) : einde('tijd'); }, 150);
+  /* 50-50: welke twee foute vallen weg, en dan echt weghalen. Had het publiek al gestemd, dan tellen de overgebleven antwoorden samen weer op tot 100 */
+  const kiesHalve = () => { G.halve = schud([0, 1, 2, 3].filter(i => i !== G.q.good)).slice(0, 2).sort(); };
+  function halveer() { for (const i of G.halve) G.q.opts[i] = null; G.half = true; if (!G.vote) return; const n = G.vote.n, a = [0, 1, 2, 3].filter(i => G.q.opts[i] !== null), som = a.reduce((t, i) => t + n[i], 0) || 1, eerste = Math.round(n[a[0]] / som * 100); G.vote.n = [0, 1, 2, 3].map(i => i === a[0] ? eerste : i === a[1] ? 100 - eerste : 0); }
   function trek(pas) {
+    const mee = pas ? { half: G.half, publiek: !!G.vote, dubbel: G.dubbel && !G.tweede } : {};   // bij Pas gaan de hulplijnen die je al had ingezet mee naar de nieuwe vraag
     const alle = vragen[G.level]; let vrij = alle.filter(q => !gehad.has(code(q[0]))); if (!vrij.length) { alle.forEach(q => gehad.delete(code(q[0]))); vrij = alle.filter(q => q[0] !== G.q?.text); }
     /* liever niet twee keer hetzelfde soort vraag in één potje */
     const anders = vrij.filter(q => !G.soorten.includes(soort(q[0]))); if (anders.length) vrij = anders;
     const q = vrij[rnd(vrij.length)], o = schud([1, 2, 3, 4]); G.soorten.push(soort(q[0])); gehad.add(code(q[0])); bewaar();
-    Object.assign(G, { phase: 'q', nr: G.nr + 1, sel: null, vote: null, flits: null, riser: false, mis: false, op: false, pauze: false, dubbel: !!(pas && G.dubbel && !G.tweede), tweede: false, tLeft: M.seconds * 1000, tEnd: null, q: { text: q[0], opts: o.map(i => q[i]), good: o.indexOf(1) } });
+    Object.assign(G, { phase: 'q', nr: G.nr + 1, sel: null, vote: null, flits: null, riser: false, mis: false, op: false, pauze: false, dubbel: !!mee.dubbel, tweede: false, half: false, tLeft: M.seconds * 1000, tEnd: null, q: { text: q[0], opts: o.map(i => q[i]), good: o.indexOf(1) } });
+    if (mee.half) { kiesHalve(); halveer(); } if (mee.publiek) G.vote = { open: false, n: publiek(G.q, G.level), end: 0 };
   }
   let showT; function toon(k) { G.show = { k, end: Date.now() + M.showSeconds * 1000 }; bij(); showT = na(M.showSeconds, naShow); }
   function naShow() { clearTimeout(showT); if (G.show) { G.show = null; bij(); } }
@@ -49,8 +54,8 @@ export function maakPotje({ naam, metHost = false, wijzig, klaar, oud = null }) 
   }
   function hulp(k) {
     if (G.phase !== 'q' || bezig() || G.sel != null || !G.lives[k]) return; if (k === 'ff' && G.dubbel || k === 'dubbel' && G.q.opts.includes(null)) return;   /* samen zou je het antwoord altijd goed hebben */
-    if (k === 'ff') G.halve = schud([0, 1, 2, 3].filter(i => i !== G.q.good)).slice(0, 2).sort(); G.lives[k] = false; G.flits = k; bij(); na(M.flitsSeconds, () => {
-      G.flits = null; if (k === 'pas') trek(true); if (k === 'dubbel') G.dubbel = true; if (k === 'ff') { for (const i of G.halve) G.q.opts[i] = null; if (G.vote) G.vote = null; }
+    if (k === 'ff') kiesHalve(); G.lives[k] = false; G.flits = k; bij(); na(M.flitsSeconds, () => {
+      G.flits = null; if (k === 'pas') trek(true); if (k === 'dubbel') G.dubbel = true; if (k === 'ff') halveer();
       if (k === 'publiek') { const v = G.vote = { open: true, n: publiek(G.q, G.level), end: Date.now() + M.publiekSeconds * 1000 }; na(M.publiekSeconds, () => { if (G.vote === v) { v.open = false; bij(); } }); } bij();
     });
   }
