@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin – Snorgames</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0B0B0D">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#0B0B0D;--fg:#F5F5F2;--mut:#A1A1AA;--yel:#FFD12E;--lijn:rgba(255,255,255,.1);--veld:rgba(255,255,255,.04);--disp:'Bricolage Grotesque',Inter,system-ui,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--bg);color-scheme:dark}
+body{margin:0;min-height:100vh;color:var(--fg);font-family:Inter,system-ui,sans-serif;font-size:16px;line-height:1.5;background:radial-gradient(120% 90% at 50% 20%,#1B1B1F 0%,#121214 45%,#09090B 100%) fixed}
+button,input,select{font:inherit}
+button{cursor:pointer;color:inherit}
+:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
+h1,h2{margin:0;font-family:var(--disp);letter-spacing:-.02em;line-height:1.1}
+p{margin:0}
+.kop{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:92px;padding:24px 32px}
+.logo{display:flex;align-items:center;gap:12px;color:var(--fg);text-decoration:none;font-family:var(--disp);font-weight:700;font-size:22px;letter-spacing:-.5px}
+.logo span span{color:var(--mut)}
+.rond{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;border-radius:999px;border:1px solid #3F3F46;color:var(--fg);text-decoration:none;font-weight:500;font-size:14px;white-space:nowrap}
+main{width:min(100% - 64px,1240px);margin:0 auto;padding:16px 0 96px}
+.wacht{padding:22vh 0;text-align:center;color:var(--mut);font-size:17px}
+.wacht.fout{color:var(--fg)}
+.boven{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
+h1{font-weight:800;font-size:clamp(38px,5vw,54px);letter-spacing:-.03em}
+.tabs{display:flex;gap:28px;margin:30px 0 26px;border-bottom:1px solid var(--lijn)}
+.tabs button{position:relative;height:48px;padding:0;border:none;background:none;color:var(--mut);font-weight:600;font-size:16px;white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--fg)}
+.tabs button[aria-selected=true]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--yel)}
+.tabs small{margin-left:6px;font-size:14px;font-weight:500;color:var(--mut)}
+.zoek{width:min(100%,340px);height:48px;padding:0 16px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:var(--veld);color:var(--fg)}
+.zoek::placeholder{color:var(--mut)}
+/* de lijst met spelers: op een computer een tabel, op een telefoon naam en gebruikersnaam per rij */
+.tabel{width:100%;border-collapse:collapse}
+.tabel th{padding:0 16px 12px 0;text-align:left;font-size:13px;font-weight:500;color:var(--mut);white-space:nowrap}
+.tabel td{padding:14px 16px 14px 0;border-top:1px solid var(--lijn);font-size:15px;color:#D4D4D8;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tabel td:last-child,.tabel th:last-child{padding-right:0;text-align:right}
+.tabel tbody tr{cursor:pointer;transition:background-color .15s ease}
+.tabel tbody tr:hover{background:rgba(255,255,255,.035)}
+.nw{white-space:nowrap}
+.wie{display:flex;align-items:center;gap:14px;min-width:0;text-align:left;border:none;background:none;padding:0}
+.wie b{display:block;font-weight:600;color:var(--fg)}
+.wie span span{display:block;font-size:14px;color:var(--mut)}
+.pas{flex:none;width:42px;height:42px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:rgba(255,209,46,.16);color:var(--yel);font-weight:700}
+.pas img{width:100%;height:100%;object-fit:cover;display:block}
+.pas.groot{width:76px;height:76px;font-size:26px}
+.klein{height:40px;padding:0 16px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:transparent;font-weight:600;font-size:14px;white-space:nowrap}
+.klein:hover{border-color:rgba(255,255,255,.4)}
+.leeg{padding:48px 0;color:var(--mut)}
+.noot{margin-top:26px;max-width:68ch;font-size:14px;color:var(--mut)}
+.meer{margin-top:22px}
+/* wie bericht wil, per spel */
+.spelrij{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:22px;align-items:center;padding:18px 0;border-top:1px solid var(--lijn)}
+.spelrij:first-child{border-top:none;padding-top:0}
+.spelrij>img{width:84px;height:62px;object-fit:contain}
+.spelrij h2{font-weight:700;font-size:19px}
+.spelrij p{font-size:14px;color:var(--mut);overflow-wrap:anywhere}
+/* een speler bewerken */
+dialog{width:min(100% - 24px,560px);max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--lijn);border-radius:26px;background:#141416;color:var(--fg);box-shadow:0 40px 120px rgba(0,0,0,.7);overscroll-behavior:contain}
+dialog::backdrop{background:rgba(5,5,7,.74);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+dialog form{display:grid;gap:18px;padding:28px}
+.dkop{display:flex;align-items:center;gap:18px;min-width:0}
+.dkop h2{outline:none;font-weight:800;font-size:26px;overflow-wrap:anywhere}
+.dkop p{color:var(--mut);font-size:14px;overflow-wrap:anywhere}
+.link{border:none;background:none;padding:6px 0;color:var(--yel);font-weight:600;font-size:14px;text-decoration:underline}
+.twee{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.veld{display:flex;flex-direction:column;gap:8px;min-width:0;font-size:14px;font-weight:500;color:#D4D4D8;border:none;margin:0;padding:0}
+.veld legend{padding:0;margin-bottom:8px}
+.veld input,.veld select{width:100%;min-width:0;height:50px;padding:0 14px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:var(--veld);color:var(--fg);font-size:16px}
+.veld select{appearance:none;-webkit-appearance:none;padding-right:30px;text-overflow:ellipsis;background:var(--veld) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23A1A1AA' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 13px center}
+.veld option{background:#1B1B1F;color:var(--fg)}
+.veld input:focus-visible,.veld select:focus-visible{outline:none;border-color:var(--yel);box-shadow:0 0 0 3px rgba(255,209,46,.22)}
+.datum{display:grid;grid-template-columns:.8fr 1.4fr 1fr;gap:10px}
+.bel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:10px}
+.feiten{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 20px;margin:0;padding:16px 0 0;border-top:1px solid var(--lijn);font-size:14px}
+.feiten dt{color:var(--mut)}.feiten dd{margin:0;overflow-wrap:anywhere}
+.melding{min-height:21px;font-size:14px;color:var(--mut)}.melding.fout{color:#FF9B8A}
+.knoppen{display:grid;grid-template-columns:1fr 1fr;gap:12px;position:sticky;bottom:0;margin:0 -28px -28px;padding:16px 28px 24px;background:linear-gradient(to top,#141416 78%,rgba(20,20,22,0))}
+.knop{height:52px;border:none;border-radius:14px;background:var(--yel);color:var(--bg);font-weight:700}
+.knop.licht{background:#141416;border:1px solid rgba(255,255,255,.2);color:var(--fg);font-weight:600}
+button:disabled{opacity:.55;cursor:default}
+.seintje{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:13px 20px;border-radius:999px;background:var(--fg);color:var(--bg);font-weight:600;font-size:15px;box-shadow:0 16px 40px rgba(0,0,0,.5)}
+@media (max-width:1000px){.breed{display:none}}
+@media (max-width:720px){
+  .kop{min-height:80px;padding:18px 20px}main{width:calc(100% - 40px)}
+  .smal{display:none}.zoek{width:100%}.tabs{gap:22px}.tabel thead{display:none}.tabel td{padding:12px 12px 12px 0}
+  .spelrij{grid-template-columns:64px minmax(0,1fr);gap:6px 16px}.spelrij>img{width:64px;height:52px}.spelrij .klein{grid-column:2;justify-self:start}
+  .veld input{padding:0 12px}.veld select{padding:0 24px 0 12px;background-position:right 9px center}.datum,.bel{gap:8px}.datum{grid-template-columns:.85fr 1.3fr 1fr}
+  dialog form{padding:22px}.knoppen{margin:0 -22px -22px;padding:14px 22px 20px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="kop">
+  <a class="logo" href="/#start">
+    <svg aria-hidden="true" width="40" height="20" viewBox="0 0 40 20" fill="#FFD12E"><path d="M2 8c4 6 12 6 18 0 6 6 14 6 18 0-2 9-10 13-18 7-8 6-16 2-18-7z"/></svg>
+    <span>snorgames<span>.nl</span></span>
+  </a>
+  <a class="rond" href="/#account">
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+    Terug
+  </a>
+</div>
+<main>
+  <p class="wacht" id="wacht" role="status">Even geduld…</p>
+  <div id="inhoud" hidden>
+    <h1>Admin</h1>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tab-spelers" aria-controls="vak-spelers" aria-selected="true">Spelers<small id="aantal"></small></button>
+      <button type="button" role="tab" id="tab-meldingen" aria-controls="vak-meldingen" aria-selected="false">Hou me op de hoogte<small id="aantalmeld"></small></button>
+    </div>
+    <section id="vak-spelers" role="tabpanel" aria-labelledby="tab-spelers">
+      <input class="zoek" id="zoek" type="search" autocomplete="off" aria-label="Zoek een speler" placeholder="Zoek op naam, e-mail of nummer">
+      <div style="height:26px"></div>
+      <table class="tabel" id="tabel">
+        <thead><tr><th>Speler</th><th class="smal">E-mailadres</th><th class="breed">Telefoon</th><th class="breed">Geboren</th><th class="smal">Land</th><th class="breed">Lid sinds</th><th><span aria-hidden="true"></span></th></tr></thead>
+        <tbody id="spelers"></tbody>
+      </table>
+      <p class="leeg" id="leeg" hidden></p>
+      <button type="button" class="klein meer" id="meer" hidden>Meer spelers laden</button>
+      <p class="noot">Hier staat iedereen die zijn profiel heeft ingevuld. Wie alleen een account heeft gemaakt en verder nog niks, staat hier nog niet.</p>
+    </section>
+    <section id="vak-meldingen" role="tabpanel" aria-labelledby="tab-meldingen" hidden>
+      <div id="meldingen"></div>
+      <p class="noot">De mail gaat niet vanzelf. Is een spel klaar, kopieer dan de adressen en zet ze in je mail bij BCC. Dan zien ze elkaars adres niet.</p>
+    </section>
+  </div>
+</main>
+
+<dialog id="venster" aria-labelledby="v-naam">
+  <form id="bewerk" novalidate>
+    <div class="dkop">
+      <span class="pas groot" id="v-foto"></span>
+      <div style="min-width:0"><h2 id="v-naam" tabindex="-1" autofocus></h2><p id="v-mail"></p><button type="button" class="link" id="v-fotoweg">Foto weghalen</button></div>
+    </div>
+    <label class="veld">Gebruikersnaam<input id="v-gebruikersnaam" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+    <div class="twee">
+      <label class="veld">Voornaam<input id="v-voornaam" maxlength="40" autocomplete="off"></label>
+      <label class="veld">Achternaam<input id="v-achternaam" maxlength="60" autocomplete="off"></label>
+    </div>
+    <fieldset class="veld"><legend>Geboortedatum</legend>
+      <span class="datum"><select id="v-dag" aria-label="Dag"></select><select id="v-maand" aria-label="Maand"></select><select id="v-jaar" aria-label="Jaar"></select></span>
+    </fieldset>
+    <fieldset class="veld"><legend>Telefoonnummer</legend>
+      <span class="bel"><select id="v-land" aria-label="Land"></select><input id="v-telefoon" type="tel" inputmode="tel" autocomplete="off" aria-label="Telefoonnummer"></span>
+    </fieldset>
+    <dl class="feiten" id="v-feiten"></dl>
+    <p class="melding" id="v-melding" role="status"></p>
+    <div class="knoppen"><button type="button" class="knop licht" id="v-annuleer">Annuleren</button><button type="submit" class="knop" id="v-opslaan">Opslaan</button></div>
+  </form>
+</dialog>
+<p class="seintje" id="seintje" role="status" hidden></p>
+
+<script src="../js/spellen.js?v=1"></script>
+<script type="module" src="../js/admin.js?v=1"></script>
+</body>
+</html>

@@ -4,6 +4,7 @@ De site van Snorgames: snor je weg en speel samen.
 
 - `index.html` – de intro met de snor en de tondeuze, de acht vakjes met spellen, de pagina van elk spel, de accountpagina's en de vriendenpagina
 - `js/account.js` – inloggen, account maken, mailadres bevestigen, profiel en account verwijderen
+- `admin/` en `js/admin.js` – de adminpagina: alle spelers bekijken en bewerken, en wie bericht wil over welk spel
 - `js/spellen.js` – alle spellen: korte uitleg, aantal spelers en spelregels. De logo's staan in `img/spellen/<naam>.webp`
 - `js/samen.js` – voor elk spel: wie speelt er, vrienden, records en kamers (zie hieronder)
 - `spellen/<naam>/` – de spellen zelf
@@ -17,7 +18,15 @@ De site van Snorgames: snor je weg en speel samen.
 
 - Logo in `img/spellen/<naam>.webp`, tekst in `js/spellen.js` en een vakje in `index.html`.
 - Zonder `speel` staat er "Binnenkort beschikbaar" met de knop "Hou me op de hoogte". Vul je `speel` in, dan wordt dat een knop Spelen. Verander dan ook `<em>Binnenkort</em>` in het vakje.
-- Wie bericht wil, staat in Firebase bij Firestore Database, `meldingen`: het e-mailadres en de spellen. De mail gaat niet vanzelf. Verstuur hem met de hand als een spel live gaat.
+- Wie bericht wil, zie je op de adminpagina bij Hou me op de hoogte (in de database: `meldingen`). De mail gaat niet vanzelf. Verstuur hem met de hand als een spel live gaat.
+
+## De beheerder
+
+- De beheerder ziet bij Je account de knop Admin. Die gaat naar `snorgames.nl/admin/`.
+- Wie beheerder is, staat op twee plekken met het nummer van het account (de UID, zie Firebase bij Authentication): in `firestore.rules` bij `beheerder()` en in `js/account.js` bij `BEHEERDERS`. De regels zijn het slot, het andere is alleen de knop.
+- De lijst komt uit `spelers`. Daar staan mensen die hun profiel hebben ingevuld. Wie alleen een account maakte, staat alleen in Firebase bij Authentication.
+- Het e-mailadres hoort bij het inloggen en is op de adminpagina niet te wijzigen.
+- De tekst van een speler gaat altijd met `textContent` op de pagina, nooit met `innerHTML`.
 
 ## Een spel op snorgames
 

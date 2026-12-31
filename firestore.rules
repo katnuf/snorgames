@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // Regels voor snorgames.nl. Elke speler kan alleen zijn eigen profiel lezen en bewaren,
-// en bewaren kan pas nadat het mailadres bevestigd is.
+// en bewaren kan pas nadat het mailadres bevestigd is. Alleen de beheerder ziet alle spelers (snorgames.nl/admin).
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -18,9 +18,15 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.email_verified == true;
     }
 
+    // De beheerder: het nummer (UID) van zijn account, zie Firebase bij Authentication. Hetzelfde nummer staat in js/account.js.
+    // Dit hier is het slot op de deur, dat in js/account.js bepaalt alleen of je de knop Admin ziet.
+    function beheerder() {
+      return lid() && request.auth.uid in ['iX6LVF4b3OOz2eioBEbu8fccQDk1'];
+    }
+
     function geldigProfiel() {
       let d = request.resource.data;
-      return d.keys().hasOnly(['gebruikersnaam', 'voornaam', 'achternaam', 'geboortedatum', 'land', 'telefoon', 'foto', 'bijgewerkt'])
+      return d.keys().hasOnly(['gebruikersnaam', 'voornaam', 'achternaam', 'geboortedatum', 'land', 'telefoon', 'foto', 'email', 'sinds', 'bijgewerkt'])
         && d.keys().hasAll(['gebruikersnaam', 'voornaam', 'achternaam', 'geboortedatum', 'land', 'telefoon', 'bijgewerkt'])
         && d.gebruikersnaam is string && d.gebruikersnaam.size() >= 1 && d.gebruikersnaam.size() <= 30
         && d.voornaam is string && d.voornaam.size() >= 1 && d.voornaam.size() <= 40
@@ -33,15 +39,22 @@ service cloud.firestore {
     }
 
     match /spelers/{uid} {
-      allow read: if eigenaar(uid);
-      allow create, update: if eigenaar(uid) && bevestigd() && geldigProfiel();
+      allow get: if eigenaar(uid) || beheerder();
+      allow list: if beheerder();
+      // email en sinds zijn voor de lijst van de beheerder: je eigen, bevestigde adres en de dag dat je account is gemaakt
+      allow create, update: if eigenaar(uid) && bevestigd() && geldigProfiel()
+        && request.resource.data.get('email', request.auth.token.email) == request.auth.token.email
+        && request.resource.data.get('sinds', request.time) is timestamp;
+      allow update: if beheerder() && geldigProfiel()
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['email', 'sinds']);
       allow delete: if eigenaar(uid);
     }
 
     // ---------- hou me op de hoogte ----------
     // Van welke spellen je een mail wilt als ze er zijn. Alleen je eigen, bevestigde e-mailadres kan erin.
     match /meldingen/{uid} {
-      allow get: if eigenaar(uid) && lid();
+      allow get: if (eigenaar(uid) && lid()) || beheerder();
+      allow list: if beheerder();
       allow create, update: if eigenaar(uid) && lid()
         && request.resource.data.keys().hasOnly(['email', 'spellen', 'bijgewerkt'])
         && request.resource.data.keys().hasAll(['email', 'spellen', 'bijgewerkt'])
@@ -64,7 +77,14 @@ service cloud.firestore {
 
     match /kaarten/{uid} {
       allow get: if eigenaar(uid)
+        || beheerder()
         || (lid() && vriendVan(uid));
+      // de beheerder kan alleen de naam verbeteren en de foto weghalen, nooit records of codes
+      allow update: if beheerder()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['naam', 'foto', 'bijgewerkt'])
+        && request.resource.data.naam is string && request.resource.data.naam.size() >= 1 && request.resource.data.naam.size() <= 30
+        && (request.resource.data.foto == '' || request.resource.data.foto == resource.data.foto)
+        && request.resource.data.bijgewerkt == request.time;
       allow create, update: if eigenaar(uid) && lid()
         && request.resource.data.keys().hasOnly(['naam', 'foto', 'code', 'records', 'bijgewerkt'])
         && request.resource.data.naam is string && request.resource.data.naam.size() >= 1 && request.resource.data.naam.size() <= 30

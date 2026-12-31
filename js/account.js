@@ -8,7 +8,7 @@
    4. #account              je eigen gegevens en uitloggen
    Daarna ook: #vrienden (je vriendenlijst) en #vriend-CODE (de link die je van een vriend krijgt). */
 
-const VERSIE = '6';              // moet gelijk zijn aan <meta name="snor-versie"> in index.html
+const VERSIE = '7';              // moet gelijk zijn aan <meta name="snor-versie"> in index.html
 if (document.querySelector('meta[name="snor-versie"]')?.content !== VERSIE) {
   /* De browser heeft nog een oude pagina onthouden, maar al wel dit nieuwe bestand.
      Eén keer opnieuw ophalen lost dat op. */
@@ -39,16 +39,18 @@ let user;                        // undefined = nog niet bekend, null = niet ing
 let profiel;                     // undefined = nog niet bekend, null = nog niet ingevuld
 let fout = false;                // Firebase is niet te bereiken
 let nieuweFoto = null;           // gekozen foto, al bijgesneden
+/* Wie de knop Admin ziet: het nummer van het account. Of je er echt in mag, bepaalt de database: zet het nummer dus ook in firestore.rules. */
+const BEHEERDERS = ['iX6LVF4b3OOz2eioBEbu8fccQDk1'];
 let notitie = '';                // melding die op de inlogpagina moet verschijnen
 /* De pagina's van de spellen. Klik je op een spel terwijl je nog niet bent ingelogd,
    dan ga je eerst naar inloggen en daarna alsnog naar dat spel. */
 const SPELLEN = Object.keys(window.SPELLEN);       // de lijst staat in js/spellen.js
 let naInloggen = '';
-/* Kwam je van een spel (js/samen.js stuurt je hierheen als je nog niet bent ingelogd), dan ga je daarna daar weer naartoe. */
+/* Kwam je van een spel of van de adminpagina (die sturen je hierheen als je nog niet bent ingelogd), dan ga je daarna daar weer naartoe. */
 function terugNaarSpel() {
   let pad = '';
   try { pad = sessionStorage.getItem('snorNa') || ''; if (staat() === 'compleet') sessionStorage.removeItem('snorNa'); } catch (err) {}
-  if (staat() !== 'compleet' || !/^\/spellen\/[a-z0-9-]+\/(\?[\w=&-]*)?$/.test(pad)) return false;
+  if (staat() !== 'compleet' || !/^\/(admin\/|spellen\/[a-z0-9-]+\/(\?[\w=&-]*)?)$/.test(pad)) return false;
   location.replace(pad);
   return true;
 }
@@ -229,6 +231,7 @@ function vulAccount() {
   $('accountnaam').textContent = profiel.voornaam + ' ' + profiel.achternaam;
   $('accountgebruiker').textContent = profiel.gebruikersnaam ? '@' + profiel.gebruikersnaam : '';
   $('accountmail').textContent = user.email;
+  $('adminknop').hidden = !BEHEERDERS.includes(user.uid);
   toonFoto('accountfoto', 'accountleeg', profiel.foto);
 }
 
@@ -293,7 +296,14 @@ async function laadProfiel() {
   }
   const snap = await F.getDoc(F.doc(db, 'spelers', user.uid));
   profiel = snap.exists() ? snap.data() : null;
+  /* Je e-mailadres en de dag van je account horen ook bij je profiel, voor de lijst van de beheerder. Ontbreken ze nog of is je adres veranderd, dan vullen we ze stil aan. */
+  if (profiel && (profiel.email !== user.email || !profiel.sinds)) {
+    const erbij = accountGegevens();
+    F.updateDoc(F.doc(db, 'spelers', user.uid), { ...erbij, bijgewerkt: F.serverTimestamp() }).catch(err => console.warn('Profiel aanvullen:', err.code || err.message));
+    Object.assign(profiel, erbij);
+  }
 }
+const accountGegevens = () => ({ email: user.email, sinds: F.Timestamp.fromDate(new Date(user.metadata.creationTime)) });
 /* Zet wie er is ingelogd en haalt het profiel op. Nooit twee keer tegelijk. */
 let wachtrij = Promise.resolve();
 function bijwerken(u) {
@@ -443,7 +453,7 @@ formulier('profielform', 'profielmelding', async () => {
 
   const gegevens = {
     gebruikersnaam: (profiel?.gebruikersnaam || user.displayName || voornaam).slice(0, 30),
-    voornaam, achternaam, geboortedatum, land, telefoon,
+    voornaam, achternaam, geboortedatum, land, telefoon, ...accountGegevens(),
     bijgewerkt: F.serverTimestamp()
   };
   const foto = nieuweFoto || profiel?.foto;
