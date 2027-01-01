@@ -550,7 +550,7 @@ function maakSchaal() {
   stand = -1;
 }
 vel.onload = () => { maakSchaal(); if (pos) tekenTondeuze(performance.now()); };
-vel.src = 'tondeuze-standen.webp?v=2';      // met de opdruk powered by Building Bridges
+vel.src = 'tondeuze-standen.webp?v=3';      // met de opdruk powered by Building Bridges
 function slinger(dt) {
   if (KALM.matches || dt <= 0) { if (KALM.matches) { hoek = 0; hoeksnelheid = 0; rol = 0; } vorigePos = { x: pos.x, y: pos.y }; return; }
   let ax = 0, ay = 0;
