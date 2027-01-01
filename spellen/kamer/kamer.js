@@ -2,7 +2,7 @@
 // Het slot zit in firestore.rules bij `prive` en `sleutels`. Wat er in de kamer gebeurt staat versleuteld in inhoud.bin; de sleutel staat in de database en is alleen te lezen door de beheerder en wie binnen is.
 import { begin } from '../../js/samen.js?v=1';
 import { vraagFoto } from './foto.js?v=1';
-const FB = 'https://www.gstatic.com/firebasejs/13.5.1/', VERSIE = 1, MAX = 3, LET = 'BCDFGHJKLMNPQRSTVWXZ';
+const FB = 'https://www.gstatic.com/firebasejs/13.5.1/', VERSIE = 2, MAX = 3, LET = 'BCDFGHJKLMNPQRSTVWXZ';
 const BEHEERDERS = ['iX6LVF4b3OOz2eioBEbu8fccQDk1'];      // zelfde nummer als in js/account.js; het echte slot zit in firestore.rules
 const el = document.getElementById('spel');
 let F, db, ik;
