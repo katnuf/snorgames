@@ -6,7 +6,7 @@
 <title>Snorgames</title>
 <meta name="description" content="Snor je weg en speel samen. Multiplayer spelletjes op snorgames.nl.">
 <meta name="theme-color" content="#0B0B0D">
-<meta name="snor-versie" content="8">
+<meta name="snor-versie" content="9">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Inter:wght@400;500;600&display=swap">
 <style>
@@ -106,7 +106,7 @@ if (document.documentElement.classList.contains('voorbeeld')) {
 </div>
 
 <style>
-#site{min-height:100vh;display:grid;place-items:center;padding:4vh 0;overflow:hidden}
+#site{position:relative;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:4vh 0;overflow:hidden}
 .blokken{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:clamp(20px,2.6vw,40px);width:min(90vw,1560px);aspect-ratio:2.75/1;max-height:70vh}
 .blok{display:grid;place-items:center;overflow:hidden;text-decoration:none;width:100%;height:100%;margin:0;padding:0;appearance:none;-webkit-appearance:none;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:clamp(14px,2vw,26px);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 24px 60px rgba(0,0,0,.35);opacity:0;transform:translate3d(0,30vh,0) scale(.97);will-change:transform,opacity}
 /* binnenkomen gaat traag en om de beurt; oplichten en groter worden gaat meteen */
@@ -118,7 +118,12 @@ if (document.documentElement.classList.contains('voorbeeld')) {
 .blok img{position:absolute;left:11%;top:8%;width:78%;height:70%;object-fit:contain;filter:drop-shadow(0 12px 26px rgba(0,0,0,.5));pointer-events:none;-webkit-user-drag:none}
 .blok em{position:absolute;left:0;right:0;bottom:6.5%;text-align:center;font-style:normal;font-weight:600;font-size:clamp(10px,.86vw,13px);letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
 .blok em.nu{color:var(--yel)}
-@media (max-width:900px){.blokken{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:16px 18px;width:84vw;aspect-ratio:.52/1;max-height:78vh}.blok em{letter-spacing:.1em}}
+.powered{position:absolute;right:32px;bottom:24px;display:flex;align-items:center;gap:12px;margin:0;font-size:14px;font-weight:500;line-height:1;color:var(--mut);white-space:nowrap;opacity:0;transition:opacity 1.2s ease 2.2s}
+.powered img{display:block;height:30px;width:auto}
+#site.in .powered{opacity:1}
+@media (max-width:900px){.blokken{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:16px 18px;width:84vw;aspect-ratio:.52/1;max-height:78vh;max-height:78svh}.blok em{letter-spacing:.1em}}
+@media (max-width:720px){.powered{right:20px;bottom:calc(16px + env(safe-area-inset-bottom));gap:9px;font-size:12px}.powered img{height:22px}}
+@media (max-height:480px){.blokken{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:14px;width:90vw;aspect-ratio:auto;height:64vh;height:64svh}.blok em{font-size:10px;letter-spacing:.08em}.powered{bottom:12px;font-size:12px}.powered img{height:20px}}
 </style>
 <style>
 #inlogknop{position:fixed;top:24px;right:32px;z-index:20;display:inline-flex;align-items:center;gap:10px;height:44px;max-width:min(62vw,280px);padding:0 22px;border-radius:999px;background:var(--fg);color:var(--bg);font-weight:600;font-size:15px;text-decoration:none;transition:background-color .9s ease}
@@ -439,6 +444,7 @@ body.account-laden #laadkaart{display:flex}
     <a class="blok spel" style="--i:6" href="#omas-koffer"><img src="img/spellen/omas-koffer.webp" alt="Oma’s Koffer"><em>Binnenkort</em></a>
     <a class="blok spel" style="--i:7" href="#truth-or-bluf"><img src="img/spellen/truth-or-bluf.webp" alt="Truth or Bluf"><em>Binnenkort</em></a>
   </div>
+  <p class="powered">powered by <img src="img/building-bridges.webp" width="600" height="164" alt="Building Bridges"></p>
 </main>
 
 <script src="js/spellen.js?v=1"></script>
@@ -544,7 +550,7 @@ function maakSchaal() {
   stand = -1;
 }
 vel.onload = () => { maakSchaal(); if (pos) tekenTondeuze(performance.now()); };
-vel.src = 'tondeuze-standen.webp';
+vel.src = 'tondeuze-standen.webp?v=2';      // met de opdruk powered by Building Bridges
 function slinger(dt) {
   if (KALM.matches || dt <= 0) { if (KALM.matches) { hoek = 0; hoeksnelheid = 0; rol = 0; } vorigePos = { x: pos.x, y: pos.y }; return; }
   let ax = 0, ay = 0;
@@ -923,6 +929,6 @@ geluidKlaarzetten();
 toonWeergave();
 }
 </script>
-<script type="module" src="js/account.js?v=8"></script>
+<script type="module" src="js/account.js?v=9"></script>
 </body>
 </html>

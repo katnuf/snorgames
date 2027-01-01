@@ -8,7 +8,7 @@
    4. #account              je eigen gegevens en uitloggen
    Daarna ook: #vrienden (je vriendenlijst) en #vriend-CODE (de link die je van een vriend krijgt). */
 
-const VERSIE = '8';              // moet gelijk zijn aan <meta name="snor-versie"> in index.html
+const VERSIE = '9';              // moet gelijk zijn aan <meta name="snor-versie"> in index.html
 if (document.querySelector('meta[name="snor-versie"]')?.content !== VERSIE) {
   /* De browser heeft nog een oude pagina onthouden, maar al wel dit nieuwe bestand.
      Eén keer opnieuw ophalen lost dat op. */

@@ -5,6 +5,8 @@ De site van Snorgames: snor je weg en speel samen.
 - `index.html` – de intro met de snor en de tondeuze, de acht vakjes met spellen, de pagina van elk spel, de accountpagina's en de vriendenpagina
 - `js/account.js` – inloggen, account maken, mailadres bevestigen, profiel en account verwijderen
 - `admin/` en `js/admin.js` – de adminpagina: alle spelers bekijken en bewerken, en wie bericht wil over welk spel
+- `tondeuze-standen.webp` – de tondeuze uit Blender in 25 standen, met de opdruk powered by Building Bridges. Nieuwe versie? Hoog `?v=` op in `index.html`
+- `img/building-bridges.webp` – het logo rechtsonder bij de spellen
 - `js/spellen.js` – alle spellen: korte uitleg, aantal spelers en spelregels. De logo's staan in `img/spellen/<naam>.webp`
 - `js/samen.js` – voor elk spel: wie speelt er, vrienden, records en kamers (zie hieronder)
 - `spellen/<naam>/` – de spellen zelf
