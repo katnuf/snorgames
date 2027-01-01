@@ -20,8 +20,8 @@ button{cursor:pointer;color:inherit}
 h1,h2{margin:0;font-family:var(--disp);letter-spacing:-.02em;line-height:1.1}
 p{margin:0}
 .kop{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:92px;padding:24px 32px}
-.logo{display:block;flex:none;line-height:0}
-.logo img{display:block;width:290px;height:auto;margin:-8px 0}
+.logo{color:var(--fg);text-decoration:none;font-family:var(--disp);font-weight:700;font-size:24px;line-height:1.2;letter-spacing:-.5px;white-space:nowrap}
+.logo span{color:var(--mut)}
 .rond{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;border-radius:999px;border:1px solid #3F3F46;color:var(--fg);text-decoration:none;font-weight:500;font-size:14px;white-space:nowrap}
 main{width:min(100% - 64px,1240px);margin:0 auto;padding:16px 0 96px}
 .wacht{padding:22vh 0;text-align:center;color:var(--mut);font-size:17px}
@@ -86,7 +86,7 @@ dialog form{display:grid;gap:18px;padding:28px}
 button:disabled{opacity:.55;cursor:default}
 .seintje{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:13px 20px;border-radius:999px;background:var(--fg);color:var(--bg);font-weight:600;font-size:15px;box-shadow:0 16px 40px rgba(0,0,0,.5)}
 @media (max-width:1000px){.breed{display:none}}
-@media (max-width:720px){.logo img{width:clamp(128px,calc(100vw - 196px),210px);margin:0}
+@media (max-width:720px){.logo{font-size:22px}
   .kop{min-height:80px;padding:18px 20px}main{width:calc(100% - 40px)}
   .smal{display:none}.zoek{width:100%}.tabs{gap:22px}.tabel thead{display:none}.tabel td{padding:12px 12px 12px 0}
   .spelrij{grid-template-columns:64px minmax(0,1fr);gap:6px 16px}.spelrij>img{width:64px;height:52px}.spelrij .klein{grid-column:2;justify-self:start}
@@ -99,7 +99,7 @@ button:disabled{opacity:.55;cursor:default}
 <body>
 <div class="kop">
   <a class="logo" href="/#start">
-    <img src="../img/snorgames.webp" width="1080" height="209" alt="Snorgames">
+    snorgames<span>.nl</span>
   </a>
   <a class="rond" href="/#account">
     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>

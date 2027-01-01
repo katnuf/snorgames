@@ -7,7 +7,6 @@ De site van Snorgames: snor je weg en speel samen.
 - `admin/` en `js/admin.js` – de adminpagina: alle spelers bekijken en bewerken, en wie bericht wil over welk spel
 - `img/tondeuze/00.webp` tot en met `24.webp` – de tondeuze uit Blender in 25 standen, met de opdruk powered by Building Bridges; `12.webp` hangt recht en komt als eerste binnen
 - Zet nooit `filter: drop-shadow` op iets dat beweegt: Safari op de iPhone tekent het dan eerst wazig. De schaduw van de tondeuze is daarom een eigen canvas
-- `img/snorgames.webp` – het logo van Snorgames, linksboven in de intro, bij inloggen en account, op de adminpagina en bij privacy
 - `img/building-bridges.webp` – het logo rechtsonder bij de spellen
 - `js/spellen.js` – alle spellen: korte uitleg, aantal spelers en spelregels. De logo's staan in `img/spellen/<naam>.webp`
 - `js/samen.js` – voor elk spel: wie speelt er, vrienden, records en kamers (zie hieronder)
