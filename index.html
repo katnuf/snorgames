@@ -20,8 +20,8 @@ body{background-attachment:fixed}
 h1,h2,.disp{font-family:'Bricolage Grotesque',Inter,system-ui,sans-serif;margin:0}
 a{color:var(--yel)}
 button{font:inherit;cursor:pointer}
-.logo{display:flex;align-items:center;gap:12px;color:var(--fg);text-decoration:none;font-weight:700;font-size:22px;letter-spacing:-.5px}
-.logo span span{color:var(--mut)}
+.logo{display:block;flex:none;line-height:0}
+.logo img{display:block;width:290px;height:auto;margin:-8px 0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script>
@@ -82,7 +82,7 @@ if (document.documentElement.classList.contains('voorbeeld')) {
 #overslaan{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:3;border:none;background:transparent;color:var(--mut);height:44px;padding:0 16px;font-family:'Bricolage Grotesque',Inter,sans-serif;font-weight:600;font-size:12px;letter-spacing:.16em;text-transform:uppercase}
 .geluidhoek{position:absolute;left:32px;bottom:22px;z-index:3;display:flex;align-items:center;gap:12px;font-size:13px;color:var(--mut)}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:12}
-@media (max-width:720px){.intro-top{min-height:80px;padding:18px 20px}.logo{font-size:20px;gap:10px}#snorbox{width:96vw}.uitleg{font-size:18px}.geluidhoek{left:20px;bottom:18px;flex-direction:column-reverse;align-items:flex-start;gap:8px}#overslaan{left:auto;right:6px;bottom:18px;transform:none}}
+@media (max-width:720px){.intro-top{min-height:80px;padding:18px 20px}.logo img{width:clamp(128px,calc(100vw - 196px),210px);margin:0}#snorbox{width:96vw}.uitleg{font-size:18px}.geluidhoek{left:20px;bottom:18px;flex-direction:column-reverse;align-items:flex-start;gap:8px}#overslaan{left:auto;right:6px;bottom:18px;transform:none}}
 /* geen filter:drop-shadow op de tondeuze: Safari op de iPhone tekent hem dan eerst op een derde van de scherpte. De schaduw is een eigen canvas. */
 #tondeuze{position:absolute;left:0;top:0;z-index:5;pointer-events:none;will-change:transform;visibility:hidden}
 #tondeuze canvas{position:absolute;display:block}
@@ -91,8 +91,7 @@ if (document.documentElement.classList.contains('voorbeeld')) {
 <div id="intro">
   <div class="intro-top">
     <span class="logo disp">
-      <svg aria-hidden="true" width="40" height="20" viewBox="0 0 40 20" fill="#FFD12E"><path d="M2 8c4 6 12 6 18 0 6 6 14 6 18 0-2 9-10 13-18 7-8 6-16 2-18-7z"/></svg>
-      <span>snorgames<span>.nl</span></span>
+      <img src="img/snorgames.webp" width="1080" height="209" alt="Snorgames">
     </span>
   </div>
   <div class="podium">
@@ -119,7 +118,7 @@ if (document.documentElement.classList.contains('voorbeeld')) {
 .blok.spel:focus-visible{outline:2px solid var(--yel);outline-offset:4px;scale:1.03;background-color:rgba(255,255,255,.085);border-color:rgba(255,255,255,.22)}
 .blok.spel:active{scale:.985;background-color:rgba(255,255,255,.1)}
 .blok{position:relative}
-.blok img{position:absolute;left:11%;top:8%;width:78%;height:70%;object-fit:contain;filter:drop-shadow(0 12px 26px rgba(0,0,0,.5));pointer-events:none;-webkit-user-drag:none}
+.blok img{position:absolute;left:11%;top:8%;width:78%;height:70%;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
 .blok em{position:absolute;left:0;right:0;bottom:6.5%;text-align:center;font-style:normal;font-weight:600;font-size:clamp(10px,.86vw,13px);letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
 .blok em.nu{color:var(--yel)}
 .powered{position:absolute;right:32px;bottom:24px;display:flex;align-items:center;gap:12px;margin:0;font-size:14px;font-weight:500;line-height:1;color:var(--mut);white-space:nowrap;opacity:0;transition:opacity 1.2s ease 2.2s}
@@ -182,7 +181,7 @@ body.inlog-open #inlogknop{display:none}
 .ip-spel{width:min(100%,460px);gap:34px}
 .sp-links,.sp-rechts{display:flex;flex-direction:column;min-width:0}
 .sp-links{align-items:center;gap:16px;text-align:center}
-.sp-links>img{width:min(88%,340px);max-height:36vh;object-fit:contain;margin-bottom:4px;filter:drop-shadow(0 18px 40px rgba(0,0,0,.55))}
+.sp-links>img{width:min(88%,340px);max-height:36vh;object-fit:contain;margin-bottom:4px}
 .sp-links .ip-knop{position:relative;align-self:stretch;margin:0}.sp-links .ip-straks{position:relative}   /* boven de schaduw van het logo */
 .sp-links .ip-melding{min-height:0;line-height:1.5}.sp-links .ip-melding:empty{display:none}
 .sp-rechts{gap:16px}
@@ -261,8 +260,7 @@ body.account-laden #laadkaart{display:flex}
 <div id="inlogpagina" hidden>
   <div class="ip-kop">
     <a class="logo disp" href="#start">
-      <svg aria-hidden="true" width="40" height="20" viewBox="0 0 40 20" fill="#FFD12E"><path d="M2 8c4 6 12 6 18 0 6 6 14 6 18 0-2 9-10 13-18 7-8 6-16 2-18-7z"/></svg>
-      <span>snorgames<span>.nl</span></span>
+      <img src="img/snorgames.webp" width="1080" height="209" alt="Snorgames">
     </a>
     <a class="ip-terug" href="#start">
       <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
