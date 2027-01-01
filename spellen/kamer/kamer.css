@@ -1,0 +1,33 @@
+/* Basis voor de privékamer: letters, knoppen en het fotoscherm */
+@font-face{font-family:"Bowlby One";src:url(letters/bowlby.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Figtree;font-weight:500;src:url(letters/figtree-500.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Figtree;font-weight:700;src:url(letters/figtree-700.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Figtree;font-weight:800;src:url(letters/figtree-800.woff2) format("woff2");font-display:swap}
+:root{color-scheme:light;--inkt:#12242b;--wolk:#fff8ec;--geel:#ffcb2e;--lucht:linear-gradient(#0f3550 0,#2a768f 34%,#ffbd85 68%,#ff9a70 100%)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{margin:0;background:#0f3550 var(--lucht);background-attachment:fixed;color:var(--wolk);font:500 17px/1.45 Figtree,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+h1,h2{font-family:"Bowlby One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance;overflow-wrap:break-word}
+p{margin:0;text-wrap:pretty}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--inkt);outline-offset:3px;box-shadow:0 0 0 3px var(--wolk)}
+.knop{display:inline-flex;align-items:center;justify-content:center;min-height:58px;padding:12px 26px;border:0;border-radius:20px;background:var(--geel);color:var(--inkt);font-weight:800;font-size:19px;line-height:1.15;box-shadow:0 5px 0 #c98f00;text-decoration:none;text-align:center}
+.knop:active{transform:translateY(4px);box-shadow:0 1px 0 #c98f00}
+.knop:disabled{background:#d9d2c4;color:#6d6a60;box-shadow:none;transform:none;cursor:default}
+.knop.klein{min-height:44px;padding:8px 16px;font-size:16px;border-radius:14px;box-shadow:0 4px 0 #c98f00}
+.knop.licht{background:#dcefff;box-shadow:0 5px 0 #94bddd}
+.tekst{min-height:44px;padding:8px 10px;border:0;background:none;color:#8c2f1f;font-weight:700;font-size:16px;text-decoration:underline;text-underline-offset:3px}
+.blad{background:var(--wolk);color:var(--inkt);border-radius:28px;padding:22px;display:grid;gap:14px;width:100%;max-width:460px;box-shadow:0 18px 50px #0a22304d}
+.blad h2{font-size:20px}
+#spel{position:fixed;inset:0}
+.poort{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:20px;padding:24px 16px calc(24px + env(safe-area-inset-bottom));overflow-y:auto;height:100%}
+.poort .blad{justify-items:center;text-align:center}
+.poort .blad h2{font-size:28px}
+.selfie{position:relative;width:min(70vw,290px,42vh);aspect-ratio:1;border-radius:50%;overflow:hidden;background:#cfe3ea;border:8px solid var(--geel);isolation:isolate}
+.selfie video,.selfie img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.selfie video{transform:scaleX(-1)}
+.selfie::after{content:"";position:absolute;left:19%;right:19%;top:10%;bottom:10%;border:3px dashed #fff8ecd9;border-radius:50%}
+.selfie.klaar::after{display:none}
+.duo{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition:none!important}}

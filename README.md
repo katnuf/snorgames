@@ -59,6 +59,13 @@ Wat vrienden van elkaar zien (`kaarten` in de database) is alleen de gebruikersn
 - `vragen.js` maak je met `scripts/millie-vragen.mjs`. Gebruik nooit de vragen van de stream, want deze kan een handige speler terugvinden en op de stream geeft Nabil cadeaus weg.
 - Bestanden laden elkaar met `?v=`. Hoog dat overal tegelijk op bij een wijziging.
 
+## Privékamer (`spellen/kamer/`)
+
+- Alleen de beheerder kan een kamer maken en starten, via de link op de adminpagina. Het slot is `prive` en `sleutels` in `firestore.rules`.
+- Anderen krijgen een link, loggen in, maken verplicht een foto en wachten tot de beheerder ze binnenlaat.
+- `inhoud.bin` is versleuteld. De bron en de sleutel staan niet in deze repo, want die is openbaar. Zet hier dus ook niet neer wat erin zit.
+- Sluit de beheerder de kamer of maakt hij een nieuwe, dan gaan alle foto's weg.
+
 ## Online zetten
 
 De site staat op GitHub Pages. Elke wijziging op `main` staat een minuut later online.

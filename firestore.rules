@@ -157,6 +157,54 @@ service cloud.firestore {
       }
     }
 
+    // ---------- privékamer (spellen/kamer/) ----------
+    // Alleen de beheerder kan een kamer maken, openen en starten. Een ander kan alleen een foto insturen en wachten tot de beheerder hem binnenlaat.
+    match /sleutels/kamer {
+      allow get, create, update: if beheerder();
+    }
+    match /prive/{code} {
+      function zaal() { return get(/databases/$(database)/documents/prive/$(code)).data; }
+      function binnen() { return lid() && (request.auth.uid == zaal().baas || request.auth.uid in zaal().binnen); }
+      function geldig() {
+        return request.resource.data.keys().hasOnly(['baas', 'binnen', 'tijd'])
+          && request.resource.data.baas == request.auth.uid
+          && request.resource.data.binnen is list && request.resource.data.binnen.size() <= 3;
+      }
+
+      allow get: if lid();
+      allow list: if beheerder();
+      allow create: if beheerder() && code.matches('^[A-Z]{6}$') && geldig();
+      allow update: if beheerder() && resource.data.baas == request.auth.uid && geldig();
+      allow delete: if beheerder();
+
+      // wie mee wil doen: gebruikersnaam en een verplichte foto
+      match /mensen/{uid} {
+        allow get: if eigenaar(uid) || binnen();
+        allow list: if binnen();
+        allow create, update: if eigenaar(uid) && lid()
+          && exists(/databases/$(database)/documents/prive/$(code))
+          && request.resource.data.keys().hasOnly(['naam', 'foto', 'tijd'])
+          && request.resource.data.naam is string && request.resource.data.naam.size() >= 1 && request.resource.data.naam.size() <= 20
+          && request.resource.data.foto is string && request.resource.data.foto.size() >= 1000 && request.resource.data.foto.size() <= 120000
+          && request.resource.data.foto[0:23] == 'data:image/jpeg;base64,'
+          && request.resource.data.tijd == request.time;
+        allow delete: if eigenaar(uid) || beheerder();
+      }
+      // staat = hoe ver het spel is, sleutel = opent inhoud.bin. Alleen de beheerder schrijft ze.
+      match /spel/{wat} {
+        allow read: if binnen();
+        allow create, update, delete: if beheerder();
+      }
+      // wat een speler zelf doet in een ronde
+      match /zetten/{uid} {
+        allow read: if binnen();
+        allow create, update: if eigenaar(uid) && lid() && uid in zaal().binnen
+          && request.resource.data.keys().hasOnly(['d'])
+          && request.resource.data.d is string && request.resource.data.d.size() <= 300;
+        allow delete: if beheerder();
+      }
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0f3550">
+<title>Kamer – Snorgames</title>
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="kamer.css?v=1">
+</head>
+<body>
+<div id="spel"><section class="poort"><div class="blad"><h2>Even geduld</h2><p id="zeg" role="status">De kamer gaat open…</p></div></section></div>
+<script type="module">
+import('./kamer.js?v=1').then(m => m.default()).catch(e => { console.error(e); const z = document.getElementById('zeg'); if (z) z.textContent = 'Laden lukt niet. Check je internet en ververs de pagina.'; });
+</script>
+</body>
+</html>
